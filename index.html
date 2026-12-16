@@ -60,6 +60,17 @@ h2 small{font:500 13px Manrope,sans-serif;color:var(--mute);letter-spacing:0}
 .empty{color:var(--mute);text-align:center;padding:22px 0}
 .scroll{overflow-x:auto}
 [hidden]{display:none!important}
+.alert{border-radius:20px;padding:14px 16px;margin:14px 0;border:1px solid rgba(255,92,108,.45);background:linear-gradient(135deg,rgba(255,92,108,.2),rgba(255,92,108,.05));display:flex;gap:12px;align-items:flex-start}
+.alert.warn{border-color:rgba(242,193,78,.45);background:linear-gradient(135deg,rgba(242,193,78,.18),rgba(242,193,78,.04))}
+.alert svg{flex:none;width:26px;height:26px;color:var(--loss)}.alert.warn svg{color:var(--gold)}
+.alert b{display:block;font:700 15px/1.3 var(--disp)}.alert span{font-size:14px;color:#d9e5df}
+.live .over{display:none;margin-top:6px;font-size:14px;color:var(--gold);font-weight:600}
+.live.is-over .over{display:block}.live.is-over .t{color:var(--gold)}
+.catseg button{min-width:0;font-size:13.5px}
+.trip{padding:12px 0;border-top:1px solid var(--line)}.trip:first-of-type{border-top:0}
+.trip .th{display:flex;justify-content:space-between;gap:10px}.trip .th b:last-child{font:800 18px var(--disp);white-space:nowrap}
+.trip small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.ins{list-style:none;margin:0;padding:0}.ins li{padding:10px 0;border-top:1px solid var(--line);font-size:15px}.ins li:first-child{border-top:0}
 .sess{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:22px;padding:14px 16px 12px;margin:12px 0}
 .sess .sh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .sess .sh b{font:700 15px var(--disp)}
@@ -233,8 +244,8 @@ const TROPHY='<svg class="trophy" viewBox="0 0 24 24" fill="currentColor"><path 
 
 /* ================= data ================= */
 const K='pokerWallet_v2';
-const DEF=()=>({sessions:[],tx:[],trophies:[],settings:{start:{USD:0,RUB:0},rate:80,view:'USD',rooms:['ПокерОК'],roomsOff:['Казино','Домашняя игра'],defRoom:'ПокерОК',defRoomOff:'Казино',defFmt:'on',defType:'cash',defCur:'USD'},updatedAt:0});
-function norm(o){const d=DEF();const r={...d,...o,settings:{...d.settings,...(o.settings||{}),start:{...d.settings.start,...((o.settings||{}).start||{})}}};r.sessions=(r.sessions||[]).map(x=>({...x,sid:x.sid||x.id,fmt:x.fmt||'on'}));r.tx=r.tx||[];r.trophies=r.trophies||[];if(!Array.isArray(r.settings.roomsOff))r.settings.roomsOff=d.settings.roomsOff;return r}
+const DEF=()=>({sessions:[],tx:[],trophies:[],settings:{start:{USD:0,RUB:0},rate:80,view:'USD',rooms:['ПокерОК'],roomsOff:['Казино','Домашняя игра'],defRoom:'ПокерОК',defRoomOff:'Казино',defFmt:'on',defType:'cash',defCur:'USD',tilt:{on:true,hours:3,stop:50,stopCur:'USD',streak:3}},updatedAt:0});
+function norm(o){const d=DEF();const r={...d,...o,settings:{...d.settings,...(o.settings||{}),start:{...d.settings.start,...((o.settings||{}).start||{})}}};r.sessions=(r.sessions||[]).map(x=>({...x,sid:x.sid||x.id,fmt:x.fmt||'on'}));r.tx=r.tx||[];r.trophies=r.trophies||[];if(!Array.isArray(r.settings.roomsOff))r.settings.roomsOff=d.settings.roomsOff;r.settings.tilt={...d.settings.tilt,...(r.settings.tilt||{})};return r}
 let D=load();
 function load(){try{const o=JSON.parse(localStorage.getItem(K));if(o&&Array.isArray(o.sessions))return norm(o)}catch(e){}return DEF()}
 function save(silent){D.updatedAt=Date.now();try{localStorage.setItem(K,JSON.stringify(D))}catch(e){toast('Не удалось сохранить на устройстве')}if(!silent)schedulePush();render()}
@@ -242,6 +253,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 
 const S=()=>D.settings;
 const VC=()=>S().view;
+const convTo=(v,from,to)=>{if(!from||from===to)return v;const r=+S().rate||1;return from==='USD'?v*r:v/r};
 const conv=(v,from)=>{const to=VC();if(!from||from===to)return v;const r=+S().rate||1;return from==='USD'?v*r:v/r};
 const nf2=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
 const nf0=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
@@ -269,11 +281,11 @@ function calc(arr){
   return{n:arr.length,done:done.length,ns:new Set(arr.map(s=>s.sid||s.id)).size,nsd:ss.length,buy,res,roi:buyD?res/buyD*100:null,wr:ss.length?wins/ss.length*100:null,mins,hourly:mins?resTimed/(mins/60):null,hands,best,worst,avg:ss.length?res/ss.length:null,mw,ml,cw,cl,list:done};
 }
 function wallet(){
-  const mk=c=>({start:+S().start[c]||0,dep:0,wd:0,bonus:0,adj:0,game:0});
+  const mk=c=>({start:+S().start[c]||0,dep:0,wd:0,bonus:0,adj:0,exp:0,game:0});
   const w={USD:mk('USD'),RUB:mk('RUB')};
   D.tx.forEach(t=>{const c=w[t.cur]||w.USD;c[t.kind]=(c[t.kind]||0)+(+t.amt||0)});
   D.sessions.forEach(s=>{if(s.res!=null)(w[s.cur]||w.USD).game+=s.res});
-  for(const c of Object.values(w))c.bal=Math.round((c.start+c.dep-c.wd+c.bonus+c.adj+c.game)*100)/100;
+  for(const c of Object.values(w))c.bal=Math.round((c.start+c.dep-c.wd+c.bonus+c.adj-c.exp+c.game)*100)/100;
   return w;
 }
 const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<10||h>=20)?b:c};
@@ -294,7 +306,7 @@ function render(){
   const w=wallet(),tot=conv(w.USD.bal,'USD')+conv(w.RUB.bal,'RUB');
   $('bal').textContent=money(tot);
   const all=calc(D.sessions);
-  $('balSub').innerHTML=`<span>$ ${esc(nf2.format(w.USD.bal))}</span><span>${esc(nf0.format(w.RUB.bal))} ₽</span><span>Игра: <b>${esc(smoney(all.res))}</b></span><span>ROI: <b>${esc(pct(all.roi))}</b></span>`;
+  $('balSub').innerHTML=`<span>${esc(money(w.USD.bal,'USD'))}</span><span>${esc(money(w.RUB.bal,'RUB'))}</span><span>Игра: <b>${esc(smoney(all.res))}</b></span><span>ROI: <b>${esc(pct(all.roi))}</b></span>`;
   ({home:vHome,sessions:vSessions,stats:vStats,tour:vTour,wallet:vWallet,settings:vSettings})[view]();
 }
 
@@ -333,13 +345,13 @@ function addChooser(ctx){
     ${ctx?'':'<button data-a="tx">Пополнение / вывод / бонус</button>'}</div>`,el=>el.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
       if(k==='live')liveSheet(ctx);if(k==='full')sessionSheet(null,'cash',false,ctx);if(k==='tour')sessionSheet(null,'mtt',false,ctx);if(k==='tx')txSheet()});
 }
-const ctxOf=sid=>{const g=D.sessions.filter(x=>(x.sid||x.id)===sid).sort((a,b)=>b.t-a.t)[0];return g?{sid,d:g.d,room:g.room,fmt:g.fmt||'on',cur:g.cur}:null};
+const ctxOf=sid=>{const g=D.sessions.filter(x=>(x.sid||x.id)===sid).sort((a,b)=>b.t-a.t)[0];return g?{sid,d:g.d,room:g.room,fmt:g.fmt||'on',cur:g.cur,trip:g.trip||''}:null};
 
 function sessionSheet(id,type0,finishing,ctx){
   const s=id?D.sessions.find(x=>x.id===id):null;
   const now=new Date();
   const f0=ctx?ctx.fmt:(S().defFmt||'on');
-  const v=s?{...s,fmt:s.fmt||'on'}:{d:ctx?ctx.d:ymd(now),type:type0||S().defType,cur:ctx?ctx.cur:S().defCur,fmt:f0,room:ctx?ctx.room:defRoom(f0),lim:'',buy:'',res:null,st:'',en:'',hands:'',mood:'',note:'',tname:'',place:'',field:''};
+  const v=s?{...s,fmt:s.fmt||'on'}:{trip:ctx&&ctx.trip||'',d:ctx?ctx.d:ymd(now),type:type0||S().defType,cur:ctx?ctx.cur:S().defCur,fmt:f0,room:ctx?ctx.room:defRoom(f0),lim:'',buy:'',res:null,st:'',en:'',hands:'',mood:'',note:'',tname:'',place:'',field:''};
   if(finishing&&s&&s.live){v.st=hm(new Date(s.live));v.en=hm(now)}
   const tr0=isTour(v.type);
   let mode0=tr0?'co':'pm',sign0=v.res!=null&&v.res<0?-1:1,x0='';
@@ -351,6 +363,7 @@ function sessionSheet(id,type0,finishing,ctx){
     <div>${curSeg(v.cur).replace('$ доллары','$').replace('₽ рубли','₽')}</div>
     <div><label for="sd">Дата</label><input id="sd" type="date" value="${esc(v.d)}"></div>
     <div><label for="sr">Рум / место</label><input id="sr" list="srl" value="${esc(v.room||'')}" placeholder="ПокерОК"><datalist id="srl">${roomOpts(v.fmt)}</datalist></div>
+    <div class="full offonly"><label for="strip">Серия / поездка (необязательно)</label><input id="strip" list="stripl" value="${esc(v.trip||'')}" placeholder="РПТ Сочи, декабрь"><datalist id="stripl">${tripList().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
     <div class="full tonly"><label for="stn">Название турнира</label><input id="stn" list="tnl" value="${esc(v.tname||'')}" placeholder="Bounty Hunters $5.50"><datalist id="tnl">${tnameList().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
     <div class="full conly"><label for="sl">Лимит</label><input id="sl" list="limL" value="${esc(v.lim||'')}" placeholder="NL10, NL25…"><datalist id="limL">${limList().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
     <div class="full"><label for="sb"><span class="conly">Вложил (бай-ин + докупки)</span><span class="tonly">Бай-ин (+ ребаи)</span></label><input id="sb" inputmode="decimal" value="${esc(v.buy)}" placeholder="10"></div>
@@ -377,7 +390,7 @@ function sessionSheet(id,type0,finishing,ctx){
     const apply=(g,val)=>{
       const t=segVal(f,'type'),tr=isTour(t);
       if(g==='type'){const m=tr?'co':'pm';f.querySelectorAll('[data-g=mode] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.val===m))}
-      f.querySelectorAll('.tonly').forEach(x=>x.hidden=!tr);f.querySelectorAll('.conly').forEach(x=>x.hidden=tr);
+      f.querySelectorAll('.tonly').forEach(x=>x.hidden=!tr);f.querySelectorAll('.conly').forEach(x=>x.hidden=tr);f.querySelectorAll('.offonly').forEach(x=>x.hidden=segVal(f,'fmt')!=='off');
       const m=segVal(f,'mode');
       q('.pmrow').hidden=m!=='pm';
       q('#sxl').textContent=m==='pm'?'Сумма плюса или минуса':tr?'Приз (0 — не попал в деньги)':'Сколько вывел со стола';
@@ -407,7 +420,7 @@ function sessionSheet(id,type0,finishing,ctx){
         lim:tr?'':q('#sl').value.trim().slice(0,30),tname:tr?q('#stn').value.trim().slice(0,80):'',
         place:tr?(parseInt(q('#spl').value)||''):'',field:tr?(parseInt(q('#sfd').value)||''):'',
         buy,res,st:q('#sst').value,en:q('#sen').value,hands:parseInt(q('#sh').value)||'',
-        mood:q('#sm').value,note:q('#sn').value.trim().slice(0,300)};
+        mood:q('#sm').value,note:q('#sn').value.trim().slice(0,300),trip:segVal(f,'fmt')==='off'?q('#strip').value.trim().slice(0,60):''};
       if(finishing&&s&&s.live){o.min=Math.max(1,Math.round((Date.now()-s.live)/60000))}
       else if(o.st&&o.en)o.min=0;
       if(res!=null)delete o.live;
@@ -421,7 +434,8 @@ function removeSession(id){const i=D.sessions.findIndex(x=>x.id===id);if(i<0)ret
 
 function liveSheet(ctx){
   const f0=ctx?ctx.fmt:(S().defFmt||'on');
-  sheet(ctx?'Ещё игра — таймер':'Сел играть',`<form id="lf" class="grid2" autocomplete="off">
+  const al=tiltAlerts().filter(x=>x.lvl==='bad');
+  sheet(ctx?'Ещё игра — таймер':'Сел играть',`${alertsHtml(al)}<form id="lf" class="grid2" autocomplete="off">
     <div class="full">${typeSeg(S().defType)}</div>
     <div>${fmtSeg(f0)}</div>
     <div>${curSeg(ctx?ctx.cur:S().defCur).replace('$ доллары','$').replace('₽ рубли','₽')}</div>
@@ -429,7 +443,7 @@ function liveSheet(ctx){
     <div><label for="lb">Бай-ин</label><input id="lb" inputmode="decimal" placeholder="10"></div>
     <div class="full"><label for="ll">Лимит или название турнира</label><input id="ll" list="limL2" placeholder="NL10 / Daily Main $11"><datalist id="limL2">${[...limList(),...tnameList()].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
     <p class="err full" id="lerr"></p>
-    <div class="full"><button class="accent big" type="submit" style="width:100%">Запустить таймер</button></div></form>`,el=>{
+    <div class="full"><button class="accent big" type="submit" style="width:100%">${al.length?'Всё равно сесть играть':'Запустить таймер'}</button></div></form>`,el=>{
     const f=el.querySelector('#lf');wireRoom(f,f.querySelector('#lr'),f.querySelector('#lrl'));wireSegs(f);
     f.onsubmit=e=>{e.preventDefault();const b=num(f.querySelector('#lb').value);if(!(b>=0)){f.querySelector('#lerr').textContent='Впиши бай-ин, например 10';return f.querySelector('#lb').focus()}
       const t=segVal(f,'type'),nm=f.querySelector('#ll').value.trim().slice(0,80),id=uid();
@@ -444,24 +458,29 @@ function rebuySheet(id){
 }
 
 /* ================= wallet tx ================= */
-const TXK={dep:'Пополнение',wd:'Вывод',bonus:'Бонус / рейкбек'};
-const TXN={...TXK,adj:'Правка баланса'};
+const TXK={dep:'Пополнение',wd:'Вывод',exp:'Расход',bonus:'Бонус'};
+const TXN={...TXK,adj:'Правка баланса',exp:'Расход'};
+const CATS={road:'Дорога',stay:'Жильё',food:'Еда',tips:'Чаевые',other:'Другое'};
+const tripList=()=>[...new Set([...D.sessions.map(x=>x.trip),...D.tx.map(x=>x.trip)].filter(Boolean))];
 function txSheet(id){
   const t=id?D.tx.find(x=>x.id===id):null;
-  const v=t||{kind:'dep',cur:S().defCur,amt:'',d:ymd(new Date()),room:S().defRoom,note:''};
+  const v=t||{kind:'dep',cur:S().defCur,amt:'',d:ymd(new Date()),room:S().defRoom,note:'',cat:'road',trip:''};
   sheet(t?'Изменить операцию':'Касса',`<form id="tf" class="grid2" autocomplete="off">
     <div class="full"><div class="seg" data-g="kind">${Object.entries(TXK).map(([k,n])=>`<button type="button" data-val="${k}" aria-pressed="${k===v.kind}">${n}</button>`).join('')}</div></div>
     <div class="full">${curSeg(v.cur)}</div>
     <div><label for="ta">Сумма</label><input id="ta" inputmode="decimal" value="${esc(v.amt)}" required></div>
     <div><label for="td">Дата</label><input id="td" type="date" value="${esc(v.d)}"></div>
-    <div><label for="tr">Рум</label><input id="tr" list="trl" value="${esc(v.room||'')}"><datalist id="trl">${roomOpts('on')}${roomOpts('off')}</datalist></div>
+    <div class="full exonly"><label>На что</label><div class="seg catseg" data-g="cat">${Object.entries(CATS).map(([k,n])=>`<button type="button" data-val="${k}" aria-pressed="${k===(v.cat||'road')}">${n}</button>`).join('')}</div></div>
+    <div class="full exonly"><label for="ttr">Серия / поездка (необязательно)</label><input id="ttr" list="ttrl" value="${esc(v.trip||'')}" placeholder="РПТ Сочи, декабрь"><datalist id="ttrl">${tripList().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+    <div class="noex"><label for="tr">Рум</label><input id="tr" list="trl" value="${esc(v.room||'')}"><datalist id="trl">${roomOpts('on')}${roomOpts('off')}</datalist></div>
     <div><label for="tn">Заметка</label><input id="tn" value="${esc(v.note||'')}" maxlength="80"></div>
     <div class="full row"><button class="primary" type="submit">Сохранить</button>${t?'<button type="button" class="danger" id="tdel">Удалить</button>':''}</div></form>`,el=>{
-    const f=el.querySelector('#tf');wireSegs(f);
+    const f=el.querySelector('#tf');const ap=()=>{const ex=segVal(f,'kind')==='exp';f.querySelectorAll('.exonly').forEach(x=>x.hidden=!ex);f.querySelectorAll('.noex').forEach(x=>x.hidden=ex)};wireSegs(f,ap);ap();
     if(t)f.querySelector('#tdel').onclick=()=>{const i=D.tx.indexOf(t);D.tx.splice(i,1);close();save();toast('Операция удалена',()=>{D.tx.splice(i,0,t);save()})};
     f.onsubmit=e=>{e.preventDefault();const a=num(f.querySelector('#ta').value);if(!(a>0))return f.querySelector('#ta').focus();
       const o={id:t?t.id:uid(),t:t?t.t:Date.now(),kind:segVal(f,'kind'),cur:segVal(f,'cur'),amt:a,d:f.querySelector('#td').value||ymd(new Date()),room:f.querySelector('#tr').value.trim(),note:f.querySelector('#tn').value.trim()};
-      if(t)Object.assign(t,o);else D.tx.push(o);close();view='wallet';save();toast(TXK[o.kind]+': '+money(a,o.cur))};
+      if(o.kind==='exp'){o.cat=segVal(f,'cat')||'other';o.trip=f.querySelector('#ttr').value.trim().slice(0,60);o.room=''}else{delete o.cat;delete o.trip}
+      if(t){delete t.cat;delete t.trip;Object.assign(t,o)}else D.tx.push(o);close();view='wallet';save();toast(TXN[o.kind]+': '+money(a,o.cur))};
   });
 }
 
@@ -491,6 +510,35 @@ function adjSheet(t){
   });
 }
 
+/* ================= tilt ================= */
+const ALERT_I='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.01"/></svg>';
+function tiltAlerts(){
+  const T=S().tilt;if(!T||!T.on)return[];
+  const out=[],td=ymd(new Date());
+  const today=D.sessions.filter(x=>x.d===td&&x.res!=null),tr=today.reduce((a,x)=>a+convTo(x.res,x.cur,T.stopCur),0);
+  if(T.stop>0&&tr<=-T.stop)out.push({k:'stop',lvl:'bad',t:'Стоп-лосс на сегодня',m:`Сегодня ты ${smoney(Math.round(tr*100)/100,T.stopCur)} при лимите ${money(T.stop,T.stopCur)}. Лучше закончить на сегодня.`});
+  else if(T.stop>0&&tr<=-T.stop*.7)out.push({k:'stopnear',lvl:'warn',t:'Близко к стоп-лоссу',m:`Сегодня ${smoney(Math.round(tr*100)/100,T.stopCur)}, лимит ${money(T.stop,T.stopCur)}.`});
+  const c=calc(D.sessions);if(T.streak>0&&c.cl>=T.streak)out.push({k:'streak',lvl:'bad',t:`${c.cl} ${plural(c.cl,'сессия','сессии','сессий')} подряд в минус`,m:'Сделай паузу хотя бы на день. Серии минусов — частая причина тильта.'});
+  const last=[...D.sessions].filter(x=>x.res!=null&&x.d===td).sort((a,b)=>b.t-a.t)[0];
+  if(last&&+last.mood&&+last.mood<=2)out.push({k:'mood',lvl:'warn',t:'Ты отметил плохое состояние',m:'В прошлой игре сегодня состояние было «'+MOOD[+last.mood].split(' · ')[1]+'». Может, на сегодня хватит?'});
+  return out;
+}
+const alertsHtml=a=>a.map(x=>`<div class="alert ${x.lvl==='warn'?'warn':''}" data-alert="${x.k}">${ALERT_I}<div><b>${esc(x.t)}</b><span>${esc(x.m)}</span></div></div>`).join('');
+function tiltInsights(list){
+  const out=[],avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const r=s=>conv(s.res,s.cur);
+  const lowM=list.filter(s=>+s.mood&&+s.mood<=2).map(r),hiM=list.filter(s=>+s.mood>=4).map(r);
+  if(lowM.length>=2&&hiM.length>=2)out.push(`В плохом состоянии (1–2) средняя игра <b class="${cls(avg(lowM))}">${esc(smoney(avg(lowM)))}</b>, в хорошем (4–5) <b class="${cls(avg(hiM))}">${esc(smoney(avg(hiM)))}</b>.`);
+  const H=(S().tilt||{}).hours||3,longG=list.filter(s=>minsOf(s)>=H*60),shortG=list.filter(s=>minsOf(s)&&minsOf(s)<H*60);
+  if(longG.length>=2&&shortG.length>=2){const a=avg(longG.map(r)),b=avg(shortG.map(r));out.push(`Игры дольше ${H} ч в среднем <b class="${cls(a)}">${esc(smoney(a))}</b>, короче — <b class="${cls(b)}">${esc(smoney(b))}</b>.${a<b?' Длинные сессии тебе обходятся дороже.':''}`)}
+  const sm={};list.forEach(s=>{const k=s.sid||s.id;(sm[k]=sm[k]||{r:0,d:s.d,t:s.t}).r+=r(s)});const ss=Object.values(sm).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t);
+  const afterL=[],afterW=[];for(let i=1;i<ss.length;i++)(ss[i-1].r<0?afterL:afterW).push(ss[i].r);
+  if(afterL.length>=2&&afterW.length>=2){const a=avg(afterL),b=avg(afterW);out.push(`После минусовой сессии следующая в среднем <b class="${cls(a)}">${esc(smoney(a))}</b>, после плюсовой — <b class="${cls(b)}">${esc(smoney(b))}</b>.${a<b?' Похоже на отыгрыш: после минуса лучше брать паузу.':''}`)}
+  const night=list.filter(s=>s.st&&+s.st.slice(0,2)<6).map(r),rest=list.filter(s=>s.st&&+s.st.slice(0,2)>=6).map(r);
+  if(night.length>=2&&rest.length>=2)out.push(`Игры, начатые ночью (00–06), в среднем <b class="${cls(avg(night))}">${esc(smoney(avg(night)))}</b>, днём и вечером <b class="${cls(avg(rest))}">${esc(smoney(avg(rest)))}</b>.`);
+  return out;
+}
+
 /* ================= views ================= */
 function sessionRow(s){
   const tr=isTour(s.type);
@@ -513,11 +561,11 @@ function sessionCard(g){
 function liveCards(){
   return D.sessions.filter(s=>s.live).map(s=>`<section class="card live" data-id="${esc(s.id)}">
     <div class="m mute">${esc(TYPES[s.type])}${s.lim||s.tname?' · '+esc(s.lim||s.tname):''}${s.room?' · '+esc(s.room):''}${s.fmt==='off'?' · офлайн':''}</div>
-    <div class="t" data-start="${s.live}">0:00:00</div>
+    <div class="t" data-start="${s.live}">0:00:00</div><div class="over">Ты за столом дольше ${esc(String((S().tilt||{}).hours||3))} ч — сделай перерыв или заканчивай</div>
     <div>Вложено <b>${esc(money(+s.buy||0,s.cur))}</b>${s.rebuys?` · докупок: ${s.rebuys}`:''}</div>
     <div class="row" style="margin-top:12px"><button data-a="rb">＋ Докупка</button><button data-a="add">＋ Ещё игра</button><button class="primary" data-a="fin">Завершить</button></div></section>`).join('');
 }
-function tick(){const now=Date.now();document.querySelectorAll('[data-start]').forEach(el=>{const s=Math.floor((now-+el.dataset.start)/1000);el.textContent=Math.floor(s/3600)+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)})}
+function tick(){const now=Date.now(),T=S().tilt||{},lim=T.on&&T.hours>0?T.hours*3600:0;document.querySelectorAll('[data-start]').forEach(el=>{const s=Math.floor((now-+el.dataset.start)/1000);el.textContent=Math.floor(s/3600)+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60);const c=el.closest('.live');if(c)c.classList.toggle('is-over',!!lim&&s>=lim)})}
 setInterval(tick,1000);
 
 function bindLive(root){root.querySelectorAll('.live[data-id]').forEach(c=>c.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,s=D.sessions.find(x=>x.id===c.dataset.id);if(!s)return;if(a==='rb')rebuySheet(s.id);else if(a==='add')addChooser(ctxOf(s.sid||s.id));else sessionSheet(s.id,null,true)})}
@@ -527,7 +575,7 @@ function vHome(){
   const cd=calc(D.sessions.filter(s=>s.d===td)),cw=calc(D.sessions.filter(s=>s.d>=ws&&s.d<=td)),cm=calc(D.sessions.filter(s=>s.d>=ms&&s.d<=td));
   const recent=groups(D.sessions).slice(0,3);
   const all=calc(D.sessions);
-  $('view').innerHTML=`${liveCards()}
+  $('view').innerHTML=`${alertsHtml(tiltAlerts())}${liveCards()}
   ${D.sessions.length?'':`<section class="card"><h2>Добро пожаловать</h2><p style="margin:0">Нажми красную кнопку ＋ внизу: «Сел играть», чтобы запустить таймер, или запиши уже сыгранную сессию или турнир.</p><p class="hint">Данные хранятся на этом устройстве. Для облачной копии открой Настройки → Синхронизация.</p></section>`}
   <div class="kpis" style="margin-top:14px">
     <div class="k"><small>Сегодня</small><strong class="${cls(cd.res)}">${esc(smoney(cd.res))}</strong><small>${cd.ns} сесс. · вложено ${esc(money(cd.buy))}</small></div>
@@ -572,7 +620,7 @@ function vStats(){
   const arr=D.sessions.filter(s=>(!sS||(s.d>=sS&&s.d<=eS))&&(!P.type||s.type===P.type)&&(!P.room||s.room===P.room)&&(!P.fmt||(s.fmt||'on')===P.fmt));
   const c=calc(arr);
   const tx=D.tx.filter(t=>(!sS||(t.d>=sS&&t.d<=eS))&&(!P.room||t.room===P.room));
-  const bonus=tx.filter(t=>t.kind==='bonus').reduce((s,t)=>s+conv(t.amt,t.cur),0);
+  const bonus=tx.filter(t=>t.kind==='bonus').reduce((s,t)=>s+conv(t.amt,t.cur),0),exps=tx.filter(t=>t.kind==='exp').reduce((s,t)=>s+conv(t.amt,t.cur),0);
   const k=(l,v,c2='')=>`<div class="k"><small>${l}</small><strong class="${c2}">${v}</strong></div>`;
   $('view').innerHTML=`<section class="card">
     <div class="seg" id="pk">${[['day','День'],['week','Неделя'],['month','Месяц'],['year','Год'],['all','Всё']].map(([x,n])=>`<button data-k="${x}" aria-pressed="${P.kind===x}">${n}</button>`).join('')}</div>
@@ -583,7 +631,7 @@ function vStats(){
     ${k('Вложено (бай-ины)',esc(money(c.buy)))}${k('ROI',esc(pct(c.roi)),cls(c.roi))}${k('Сессий / игр',c.ns+' / '+c.n+(c.n-c.done?` <small style="display:inline">(${c.n-c.done} идёт)</small>`:''))}
     ${k('Сессий в плюс',c.wr==null?'—':c.wr.toFixed(0)+'%')}${k('Средняя сессия',c.avg==null?'—':esc(smoney(c.avg)),cls(c.avg))}${k('В час',c.hourly==null?'—':esc(smoney(c.hourly)),cls(c.hourly))}
     ${k('Время в игре',esc(dur(c.mins)))}${k('Лучшая игра',c.best==null?'—':esc(smoney(c.best)),cls(c.best))}${k('Худшая игра',c.worst==null?'—':esc(smoney(c.worst)),cls(c.worst))}
-    ${k('Серия плюс / минус',`<span class="win">${c.mw}</span> / <span class="loss">${c.ml}</span>`)}${k('Раздач',c.hands?nf0.format(c.hands):'—')}${k('Бонусы, рейкбек',esc(money(bonus)))}
+    ${k('Серия плюс / минус',`<span class="win">${c.mw}</span> / <span class="loss">${c.ml}</span>`)}${k('Раздач',c.hands?nf0.format(c.hands):'—')}${k('Бонусы, рейкбек',esc(money(bonus)))}${k('Расходы',exps?'−'+esc(fmtIn(exps,VC())):esc(money(0)))}${k('Итог с расходами',esc(smoney(Math.round((c.res+bonus-exps)*100)/100)),cls(c.res+bonus-exps))}
   </div>
   <section class="card"><h2>График банкролла <small>накопительно</small></h2><svg class="line" id="ln"></svg></section>
   <section class="card"><h2 id="bt"></h2><div id="bars"></div></section>
@@ -591,7 +639,8 @@ function vStats(){
   <section class="card"><h2>Онлайн / офлайн</h2><div class="scroll"><table id="byfmt"></table></div></section>
   <section class="card"><h2>По видам игры</h2><div class="scroll"><table id="bytype"></table></div></section>
   <section class="card"><h2>По лимитам и турнирам</h2><div class="scroll"><table id="bylim"></table></div></section>
-  <section class="card"><h2>По дням недели</h2><div id="bywd"></div></section>`;
+  <section class="card"><h2>По дням недели</h2><div id="bywd"></div></section>
+  <section class="card"><h2>Тильт-контроль</h2><ul class="ins" id="tins"></ul><h2 style="margin-top:16px">По самочувствию</h2><div id="bymood"></div><h2 style="margin-top:16px">По длине игры</h2><div id="bylen"></div></section>`;
   $('pk').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.kind=b.dataset.k;P.anchor=new Date();render()};
   if($('pp')){$('pp').onclick=()=>shiftP(-1);$('pn').onclick=()=>shiftP(1)}
   $('pt').onchange=e=>{P.type=e.target.value;render()};$('pf').onchange=e=>{P.fmt=e.target.value;render()};$('pr').onchange=e=>{P.room=e.target.value;render()};
@@ -619,6 +668,12 @@ function vStats(){
   // weekday
   const wdv=Array(7).fill(0),wdn=Array(7).fill(0);c.list.forEach(s=>{const i=(parse(s.d).getDay()+6)%7;wdv[i]+=conv(s.res,s.cur);wdn[i]++});
   const wm=Math.max(1e-9,...wdv.map(Math.abs));
+  const hb=(rows)=>{const m=Math.max(1e-9,...rows.map(x=>Math.abs(x[1])));return rows.map(([l,v,n])=>`<div class="hrow"><span>${esc(l)} <small class="mute">(${n})</small></span><div class="hbar"><i style="left:${v>=0?50:50-Math.abs(v)/m*50}%;width:${Math.abs(v)/m*50}%;background:${v>=0?'var(--win)':'var(--loss)'}"></i></div><b class="${cls(v)}">${esc(smoney(v))}</b></div>`).join('')};
+  const ti=tiltInsights(c.list);$('tins').innerHTML=ti.length?ti.map(x=>`<li>${x}</li>`).join(''):'<li class="mute">Нужно больше записей с временем и «Состоянием», чтобы найти закономерности. Отмечай самочувствие после игры.</li>';
+  const mr=[1,2,3,4,5].map(m=>{const a=c.list.filter(s=>+s.mood===m);return[MOOD[m],a.reduce((x,s)=>x+conv(s.res,s.cur),0),a.length]}).filter(x=>x[2]);
+  $('bymood').innerHTML=mr.length?hb(mr):'<div class="empty">Нет отметок самочувствия</div>';
+  const bk=[['до 1 ч',0,60],['1–2 ч',60,120],['2–3 ч',120,180],['3–4 ч',180,240],['4+ ч',240,1e9]].map(([l,a,b])=>{const g=c.list.filter(s=>{const m=minsOf(s);return m&&m>=a&&m<b});return[l,g.reduce((x,s)=>x+conv(s.res,s.cur),0),g.length]}).filter(x=>x[2]);
+  $('bylen').innerHTML=bk.length?hb(bk):'<div class="empty">Нет игр с указанным временем</div>';
   $('bywd').innerHTML=c.list.length?WD.map((w,i)=>`<div class="hrow"><span>${w} <small class="mute">(${wdn[i]})</small></span><div class="hbar"><i style="left:${wdv[i]>=0?50:50-Math.abs(wdv[i])/wm*50}%;width:${Math.abs(wdv[i])/wm*50}%;background:${wdv[i]>=0?'var(--win)':'var(--loss)'}"></i></div><b class="${cls(wdv[i])}">${esc(smoney(wdv[i]))}</b></div>`).join(''):'<div class="empty">Нет данных</div>';
 }
 
@@ -727,13 +782,19 @@ function vWallet(){
     <div class="wr"><span>Выводы</span><b>${esc(x.wd?'−'+fmtIn(x.wd,c):money(0,c))}</b></div>
     <div class="wr"><span>Итог игры</span><b class="${cls(x.game)}">${esc(smoney(x.game,c))}</b></div>
     <div class="wr"><span>Бонусы, рейкбек</span><b>${esc(money(x.bonus,c))}</b></div>
+    ${x.exp?`<div class="wr"><span>Расходы</span><b class="loss">−${esc(fmtIn(x.exp,c))}</b></div>`:''}
     ${x.adj?`<div class="wr"><span>Правки баланса</span><b class="${cls(x.adj)}">${esc(smoney(x.adj,c))}</b></div>`:''}
     <div class="wr"><span>Чистая прибыль<small>выведено − внесено + на счету</small></span><b class="${cls(prof)}">${esc(smoney(prof,c))}</b></div></section>`};
   const tx=[...D.tx].sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t);
-  const sign=t=>t.kind==='wd'?-1:t.kind==='adj'?Math.sign(t.amt):1;
+  const sign=t=>t.kind==='wd'||t.kind==='exp'?-1:t.kind==='adj'?Math.sign(t.amt):1;
+  const ex=D.tx.filter(t=>t.kind==='exp');
+  const trips=tripList().map(n=>{const g=D.sessions.filter(x=>x.trip===n&&x.res!=null),e=ex.filter(t=>t.trip===n),gr=g.reduce((a,x)=>a+conv(x.res,x.cur),0),er=e.reduce((a,t)=>a+conv(t.amt,t.cur),0),ds=[...g.map(x=>x.d),...e.map(t=>t.d)].sort();return{n,gr,er,net:gr-er,ng:g.length,d1:ds[0],d2:ds[ds.length-1]}}).sort((a,b)=>(b.d2||'').localeCompare(a.d2||''));
+  const cats=Object.entries(CATS).map(([k,l])=>[l,ex.filter(t=>(t.cat||'other')===k).reduce((a,t)=>a+conv(t.amt,t.cur),0)]).filter(x=>x[1]);const cmax=Math.max(1e-9,...cats.map(x=>x[1]));
   $('view').innerHTML=`${col('USD')}${col('RUB')}
-  <section class="card"><div class="row"><button class="primary" data-k="dep">＋ Пополнение</button><button data-k="wd">Вывод</button><button data-k="bonus">Бонус</button></div></section>
-  <section class="card"><h2>Операции <small>${tx.length}</small></h2><ul class="list" id="txl">${tx.length?tx.map(t=>`<li data-id="${esc(t.id)}"><div><b>${TXN[t.kind]||t.kind}</b><div class="m">${esc(fmtD(parse(t.d)))}${t.room?' · '+esc(t.room):''}${t.note?' · '+esc(t.note):''}</div></div><div class="r ${sign(t)<0?'loss':'win'}">${sign(t)<0?'−':'+'}${esc(fmtIn(Math.abs(t.amt),t.cur))}</div></li>`).join(''):'<li class="empty" style="display:block">Пополнения, выводы и бонусы появятся здесь</li>'}</ul></section>`;
+  <section class="card"><div class="row"><button class="primary" data-k="dep">＋ Пополнение</button><button data-k="wd">Вывод</button><button data-k="exp">Расход</button><button data-k="bonus">Бонус</button></div></section>
+  ${trips.length?`<section class="card"><h2>Серии и поездки <small>игра − расходы</small></h2>${trips.map(t=>`<div class="trip"><div class="th"><b>${esc(t.n)}</b><b class="${cls(t.net)}">${esc(smoney(Math.round(t.net*100)/100))}</b></div><small>${t.d1?esc(fmtD(parse(t.d1)))+(t.d2&&t.d2!==t.d1?' – '+esc(fmtD(parse(t.d2))):''):''} · игра <span class="${cls(t.gr)}">${esc(smoney(Math.round(t.gr*100)/100))}</span> (${t.ng} ${plural(t.ng,'игра','игры','игр')}) · расходы ${t.er?'−'+esc(fmtIn(t.er,VC())):esc(money(0))}</small></div>`).join('')}</section>`:''}
+  ${cats.length?`<section class="card"><h2>Расходы по категориям</h2>${cats.map(([l,v])=>`<div class="hrow"><span>${esc(l)}</span><div class="hbar"><i style="left:0;width:${v/cmax*100}%;background:var(--loss)"></i></div><b>−${esc(fmtIn(v,VC()))}</b></div>`).join('')}</section>`:''}
+  <section class="card"><h2>Операции <small>${tx.length}</small></h2><ul class="list" id="txl">${tx.length?tx.map(t=>`<li data-id="${esc(t.id)}"><div><b>${TXN[t.kind]||t.kind}</b><div class="m">${esc(fmtD(parse(t.d)))}${t.kind==='exp'?' · '+esc(CATS[t.cat]||'Другое')+(t.trip?' · '+esc(t.trip):''):''}${t.room?' · '+esc(t.room):''}${t.note?' · '+esc(t.note):''}</div></div><div class="r ${sign(t)<0?'loss':'win'}">${sign(t)<0?'−':'+'}${esc(fmtIn(Math.abs(t.amt),t.cur))}</div></li>`).join(''):'<li class="empty" style="display:block">Пополнения, выводы, расходы и бонусы появятся здесь</li>'}</ul></section>`;
   $('view').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{txSheet();setTimeout(()=>{const x=document.querySelector(`#tf [data-g=kind] [data-val=${b.dataset.k}]`);x&&x.click()},0)});
   $('view').querySelectorAll('[data-bal]').forEach(b=>b.onclick=()=>balSheet(b.dataset.bal));
   $('txl').querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>{const t=D.tx.find(x=>x.id===li.dataset.id);if(t)t.kind==='adj'?adjSheet(t):txSheet(t.id)});
@@ -751,6 +812,14 @@ function vSettings(){
     <div class="full"><label for="xro">Офлайн-места через запятую</label><input id="xro" value="${esc(st.roomsOff.join(', '))}"></div>
     <div class="full"><button class="primary" id="xs">Сохранить</button></div></div>
     <p class="hint">Курс нужен только для общего итога и переключателя $ / ₽ сверху. Каждая запись хранится в своей валюте.</p></section>
+  <section class="card"><h2>Защита от тильта</h2><div class="grid2">
+    <div class="full"><div class="seg" data-g="ton"><button type="button" data-val="1" aria-pressed="${!!st.tilt.on}">Включена</button><button type="button" data-val="0" aria-pressed="${!st.tilt.on}">Выключена</button></div></div>
+    <div><label for="tst">Стоп-лосс на день</label><input id="tst" inputmode="decimal" value="${esc(st.tilt.stop||'')}" placeholder="0 — без лимита"></div>
+    <div><label for="tsc">Валюта лимита</label><select id="tsc"><option value="USD" ${st.tilt.stopCur==='USD'?'selected':''}>$</option><option value="RUB" ${st.tilt.stopCur==='RUB'?'selected':''}>₽</option></select></div>
+    <div><label for="thr">Макс. часов за столом</label><input id="thr" inputmode="decimal" value="${esc(st.tilt.hours||'')}" placeholder="3"></div>
+    <div><label for="tsk">Пауза после N минусов подряд</label><input id="tsk" inputmode="numeric" value="${esc(st.tilt.streak||'')}" placeholder="3"></div>
+    <div class="full"><button class="primary" id="tsv">Сохранить лимиты</button></div></div>
+    <p class="hint">При срабатывании лимита на главной появится предупреждение, таймер подсветится, а при «Сел играть» приложение переспросит.</p></section>
   <section class="card"><h2>Облачная синхронизация <small id="gst"></small></h2>
     <p style="margin-top:0">Данные сохраняются в приватный gist в твоём GitHub и подтягиваются на любом устройстве.</p>
     <ol class="hint" style="padding-left:18px;margin:0 0 10px"><li>Открой <a href="https://github.com/settings/tokens/new?scopes=gist&description=Poker%20wallet" target="_blank" rel="noopener">github.com/settings/tokens/new</a> (classic token)</li><li>Отметь только галочку <b>gist</b>, срок — «No expiration», нажми Generate</li><li>Скопируй токен и вставь сюда</li></ol>
@@ -769,11 +838,13 @@ function vSettings(){
   if($('gpush')){$('gpush').onclick=()=>push(true);$('gpull').onclick=()=>pull(true);$('goff').onclick=()=>{GS.tok='';GS.gist='';saveGS();syncMsg('');render();toast('Синхронизация отключена')}}
   $('bx').onclick=()=>dl('wallet-by-edy-'+ymd(new Date())+'.json',JSON.stringify(D,null,1),'application/json');
   $('bc').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-    const rows=[['Дата','Сессия','Формат','Тип','Рум','Валюта','Лимит','Турнир','Место','Участников','Бай-ин','Итог','Начало','Конец','Минут','Раздач','Состояние','Заметка'],...[...D.sessions].sort((a,b)=>a.d.localeCompare(b.d)).map(s=>[s.d,s.sid||s.id,s.fmt==='off'?'Офлайн':'Онлайн',TYPES[s.type],s.room,s.cur,s.lim,s.tname,s.place,s.field,s.buy,s.res??'',s.st,s.en,minsOf(s)||'',s.hands,s.mood,s.note])];
+    const rows=[['Дата','Сессия','Серия','Формат','Тип','Рум','Валюта','Лимит','Турнир','Место','Участников','Бай-ин','Итог','Начало','Конец','Минут','Раздач','Состояние','Заметка'],...[...D.sessions].sort((a,b)=>a.d.localeCompare(b.d)).map(s=>[s.d,s.sid||s.id,s.trip||'',s.fmt==='off'?'Офлайн':'Онлайн',TYPES[s.type],s.room,s.cur,s.lim,s.tname,s.place,s.field,s.buy,s.res??'',s.st,s.en,minsOf(s)||'',s.hands,s.mood,s.note])];
     dl('wallet-by-edy-sessions-'+ymd(new Date())+'.csv','﻿'+rows.map(r=>r.map(q).join(';')).join('\n'),'text/csv')};
   $('bi').onclick=()=>$('bf').click();
   $('bf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!Array.isArray(o.sessions))throw 0;
     D=norm(o);save();toast('Бэкап загружен: '+D.sessions.length+' сессий')}catch(x){$('bmsg').textContent='Это не файл бэкапа кошелька.'}};
+  wireSegs($('view').querySelector('[data-g=ton]').parentElement);
+  $('tsv').onclick=()=>{const T=st.tilt;T.on=segVal($('view'),'ton')==='1';T.stop=num($('tst').value)||0;T.stopCur=$('tsc').value;T.hours=num($('thr').value)||0;T.streak=parseInt($('tsk').value)||0;save();toast('Лимиты сохранены')};
   $('wipe').onclick=e=>{const b=e.target;if(!b.dataset.c){b.dataset.c=1;b.textContent='Точно? Нажми ещё раз — удалится всё';return}const old=D;D=DEF();D.settings=old.settings;save();toast('Все записи удалены',()=>{D=old;save()})};
 }
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
