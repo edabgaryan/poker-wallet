@@ -1,11 +1,11 @@
 {
-  "name": "Покерный кошелёк",
-  "short_name": "Кошелёк",
+  "name": "Кошелёк Edyyy",
+  "short_name": "Edyyy",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b3a28",
-  "theme_color": "#0b3a28",
+  "background_color": "#060d0a",
+  "theme_color": "#060d0a",
   "lang": "ru",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
