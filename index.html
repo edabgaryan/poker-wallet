@@ -847,6 +847,7 @@ function vSettings(){
     <p class="hint">Токен хранится только на этом устройстве и даёт доступ только к gist-ам.</p></section>
   <section class="card"><h2>Бэкап</h2><div class="row"><button id="bx">Скачать бэкап (.json)</button><button id="bi">Загрузить бэкап</button><button id="bc">Скачать CSV</button></div>
     <input type="file" id="bf" accept=".json,application/json" hidden><p class="hint" id="bmsg">Сохраняй бэкап раз в неделю в «Файлы» — на всякий случай.</p></section>
+  <p class="hint" style="text-align:center">Wallet by Edy · версия 6 (расходы отдельно)</p>
   <section class="card"><h2>Опасная зона</h2><button class="danger" id="wipe">Удалить все данные на устройстве</button></section>`;
   $('gst').textContent=GS.tok?(GS.gist?'подключено':'токен сохранён'):'выключена';
   $('xs').onclick=()=>{const r=num($('xr').value);if(!(r>0))return $('xr').focus();st.rate=r;st.defCur=$('xdc').value;
@@ -909,7 +910,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ================= start ================= */
 render();
 if(GS.tok)connectGist(false);else syncMsg(D.sessions.length?'Данные на этом устройстве':'');
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
 }
 </script>
 </body>
