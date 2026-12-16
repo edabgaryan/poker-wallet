@@ -1,6 +1,6 @@
 {
-  "name": "Кошелёк Edyyy",
-  "short_name": "Edyyy",
+  "name": "Wallet by Edy",
+  "short_name": "Wallet",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
