@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Покерный кошелёк</title>
+<meta name="description" content="Учёт покерных сессий, турниров и банкролла в долларах и рублях.">
+<meta name="theme-color" content="#0b3a28">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Кошелёк">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--felt:light-dark(#0f5a3c,#0d4430);--felt2:light-dark(#0b4630,#082c1e);--bg:light-dark(#eef3f0,#08110d);--card:light-dark(#fff,#111d18);--ink:light-dark(#12201a,#e8efe9);--mute:light-dark(#5d6f66,#8fa298);--line:light-dark(#dbe4df,#20312a);--win:light-dark(#0e8a4e,#3ccf86);--loss:light-dark(#c8243a,#ff6b7d);--chip:#d7263d;--gold:light-dark(#a86b00,#f3c14b);--sa-b:env(safe-area-inset-bottom,0px);--sa-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,-apple-system,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:500}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--chip);outline-offset:2px}
+input,select,textarea{font-size:16px;min-height:46px;width:100%;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
+textarea{padding:10px 12px;min-height:70px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border-radius:18px;padding:16px;border:1px solid var(--line);margin:14px 0}
+h2{font-size:19px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h2 small{font-size:13px;font-weight:400;color:var(--mute)}
+.win{color:var(--win)}.loss{color:var(--loss)}.mute{color:var(--mute)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.full{grid-column:1/-1}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;padding:0 8px;white-space:nowrap}
+#pk button{padding:0 4px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg button.p[aria-pressed=true]{background:var(--win);border-color:var(--win);color:#fff}
+.seg button.m[aria-pressed=true]{background:var(--loss);border-color:var(--loss);color:#fff}
+.primary{background:var(--felt);border-color:var(--felt);color:#fff;font-weight:700}
+.accent{background:var(--chip);border-color:var(--chip);color:#fff;font-weight:700}
+.danger{color:var(--loss)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1 1 120px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.empty{color:var(--mute);text-align:center;padding:22px 0}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:radial-gradient(130% 100% at 50% 0%,var(--felt),var(--felt2));color:#f2fbf5;padding:calc(18px + var(--sa-t)) 0 22px;position:relative;overflow:hidden}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{font-size:15px;font-weight:500;margin:0;opacity:.9}
+.cur{display:flex;background:rgba(0,0,0,.25);border-radius:12px;padding:3px}
+.cur button{min-height:36px;border:0;background:transparent;color:#fff;padding:0 14px;border-radius:9px}
+.cur button[aria-pressed=true]{background:#fff;color:#0b3a28;font-weight:700}
+.bal{font-size:clamp(42px,12vw,62px);font-weight:800;line-height:1.05;margin:10px 0 4px;letter-spacing:-.02em}
+.sub{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;opacity:.92}
+.sub b{font-weight:700}
+#sync{font-size:12px;opacity:.75;margin-top:8px;min-height:18px}
+.chip-art{position:absolute;right:-26px;bottom:-30px;width:150px;opacity:.85;pointer-events:none}
+</style>
+<header>
+  <svg class="chip-art" viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(60 60)"><circle r="46" fill="#d7263d"/><circle r="46" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="14 22"/><circle r="31" fill="#b81e32"/><circle r="31" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 5"/></g></svg>
+  <div class="wrap">
+    <div class="hd"><h1>♠ Покерный кошелёк</h1><div class="cur" id="curSw"><button data-c="USD">$</button><button data-c="RUB">₽</button></div></div>
+    <div class="bal" id="bal">—</div>
+    <div class="sub" id="balSub"></div>
+    <div id="sync"></div>
+  </div>
+</header>
+
+<style>
+main{padding-bottom:calc(96px + var(--sa-b))}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 4px calc(4px + var(--sa-b));z-index:20}
+nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;min-height:54px;color:var(--mute);padding:4px 0}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=page]{color:var(--felt)}
+:root{--navc:light-dark(#0f5a3c,#3ccf86)}nav button[aria-current=page]{color:var(--navc)}
+.fab{position:fixed;right:16px;bottom:calc(76px + var(--sa-b));z-index:19;width:60px;height:60px;border-radius:50%;background:var(--chip);border:0;color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+</style>
+<main id="view" class="wrap"></main>
+<button class="fab" id="fab" aria-label="Добавить">＋</button>
+<nav id="nav">
+  <button data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Главная</button>
+  <button data-v="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Сессии</button>
+  <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Статистика</button>
+  <button data-v="tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>Турниры</button>
+  <button data-v="wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h2M3 10h18M6 6V4h12v2"/></svg>Касса</button>
+</nav>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + var(--sa-b))}
+.sheet h3{margin:0 0 14px;font-size:20px;display:flex;justify-content:space-between;align-items:center}
+.sheet h3 button{min-height:36px;padding:0 12px}
+.box{border:1px dashed var(--line);border-radius:14px;padding:12px;margin-top:2px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + var(--sa-b));background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:60;display:flex;gap:12px;align-items:center;max-width:92vw}
+.toast button{min-height:32px;background:transparent;color:var(--bg);border-color:currentColor}
+</style>
+<div id="sheetRoot"></div>
+<div id="toastRoot"></div>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:620px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.k{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.k small{display:block;color:var(--mute);font-size:13px}
+.k strong{font-size:21px;font-weight:700;display:block;line-height:1.25}
+.k.hero{grid-column:1/-1;background:var(--felt);border-color:var(--felt);color:#fff}
+.k.hero small{color:#cfe8da}.k.hero strong{font-size:36px;font-weight:800}
+.live{border:2px solid var(--chip)}
+.live .t{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+.chart{display:flex;align-items:stretch;gap:3px;height:180px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center}
+.half{flex:1;width:100%;display:flex;justify-content:center}
+.half.u{align-items:flex-end;border-bottom:1px solid var(--line)}
+.half.d{align-items:flex-start}
+.bar{width:min(80%,24px)}
+.half.u .bar{background:var(--win);border-radius:4px 4px 0 0}
+.half.d .bar{background:var(--loss);border-radius:0 0 4px 4px}
+.col span{font-size:10px;color:var(--mute);height:15px;line-height:15px;white-space:nowrap}
+svg.line{width:100%;height:190px;display:block}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.list li:last-child{border-bottom:0}
+.list .r{font-size:19px;font-weight:700;text-align:right}
+.list .m{font-size:13px;color:var(--mute)}
+.list .dh{display:block;cursor:default;font-size:13px;font-weight:700;color:var(--mute);padding:14px 0 4px;border:0}
+.tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px;background:var(--line);color:var(--ink);font-weight:500}
+.tag.live{background:var(--chip);color:#fff;border:0}
+.tag.gold{background:var(--gold);color:#fff}
+.hrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.hbar{height:14px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.hbar i{position:absolute;top:0;bottom:0;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:500;font-size:12px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal div{aspect-ratio:1;border-radius:8px;font-size:11px;padding:3px;display:flex;flex-direction:column;justify-content:space-between;background:var(--bg)}
+.cal div b{font-weight:500;color:var(--mute)}
+.cal div em{font-style:normal;font-weight:700;font-size:10px;text-align:right}
+.cal .h{background:none;aspect-ratio:auto;text-align:center;color:var(--mute)}
+.filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.pnav{display:flex;align-items:center;gap:8px;margin:10px 0 0}
+.pnav b{flex:1;text-align:center;font-size:17px}
+.pnav button{width:48px;padding:0;font-size:20px}
+.trophy{width:18px;height:18px;vertical-align:-3px;color:var(--gold)}
+</style>
+
+<script>
+{
+/* ================= helpers ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const num=v=>{const n=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.').replace(/[^\d.\-]/g,''));return isFinite(n)?Math.round(n*100)/100:NaN};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const MON=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MS=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const WDL=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+const fmtD=d=>d.getDate()+' '+MONG[d.getMonth()];
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const TYPES={cash:'Кэш',mtt:'Турнир',spin:'Spin & Gold',sng:'Сит-н-гоу',other:'Другое'};
+const isTour=t=>t==='mtt'||t==='spin'||t==='sng';
+const MOOD=['','1 · тильт','2 · так себе','3 · норм','4 · хорошо','5 · в потоке'];
+const SYM={USD:'$',RUB:'₽'};
+const TROPHY='<svg class="trophy" viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2h3v2a4 4 0 0 1-3.6 4A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 7.6 11 4 4 0 0 1 4 7V5h3zm0 4H6a2 2 0 0 0 1 1.7zm10 0v1.7A2 2 0 0 0 18 7z"/></svg>';
+
+/* ================= data ================= */
+const K='pokerWallet_v2';
+const DEF=()=>({sessions:[],tx:[],settings:{start:{USD:0,RUB:0},rate:80,view:'USD',rooms:['ПокерОК'],defRoom:'ПокерОК',defType:'cash',defCur:'USD'},updatedAt:0});
+let D=load();
+function load(){try{const o=JSON.parse(localStorage.getItem(K));if(o&&Array.isArray(o.sessions)){const d=DEF();return{...d,...o,settings:{...d.settings,...o.settings,start:{...d.settings.start,...(o.settings||{}).start}}}}}catch(e){}return DEF()}
+function save(silent){D.updatedAt=Date.now();try{localStorage.setItem(K,JSON.stringify(D))}catch(e){toast('Не удалось сохранить на устройстве')}if(!silent)schedulePush();render()}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+const S=()=>D.settings;
+const VC=()=>S().view;
+const conv=(v,from)=>{const to=VC();if(!from||from===to)return v;const r=+S().rate||1;return from==='USD'?v*r:v/r};
+const nf2=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+const nf0=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
+const fmtIn=(v,c)=>{const a=Math.abs(v),s=(c==='RUB'||a>=1000?nf0:nf2).format(a);return c==='RUB'?s+' ₽':'$'+s};
+const money=(v,c=VC())=>(v<0?'−':'')+fmtIn(v,c);
+const smoney=(v,c=VC())=>(v>0?'+':v<0?'−':'')+fmtIn(v,c);
+const cls=v=>v>0?'win':v<0?'loss':'';
+const pct=v=>v==null||!isFinite(v)?'—':(v>0?'+':'')+v.toFixed(1)+'%';
+const dur=m=>{if(!m)return'—';const h=Math.floor(m/60),mm=Math.round(m%60);return h?h+' ч '+(mm?mm+' мин':''):mm+' мин'};
+const minsOf=s=>{if(s.min)return s.min;if(s.st&&s.en){let[a,b]=s.st.split(':').map(Number),[c,d]=s.en.split(':').map(Number);let m=(c*60+d)-(a*60+b);if(m<0)m+=1440;return m}return 0};
+
+/* ================= stats ================= */
+function calc(arr){
+  const done=arr.filter(s=>s.res!=null).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t);
+  let buy=0,res=0,buyD=0,wins=0,mins=0,resTimed=0,hands=0,best=null,worst=null,cw=0,cl=0,mw=0,ml=0;
+  arr.forEach(s=>buy+=conv(+s.buy||0,s.cur));
+  done.forEach(s=>{const r=conv(s.res,s.cur),b=conv(+s.buy||0,s.cur);res+=r;buyD+=b;
+    const m=minsOf(s);if(m){mins+=m;resTimed+=r}hands+=+s.hands||0;
+    if(best==null||r>best)best=r;if(worst==null||r<worst)worst=r;
+    if(r>0){wins++;cw++;cl=0}else if(r<0){cl++;cw=0}else{cw=0;cl=0}mw=Math.max(mw,cw);ml=Math.max(ml,cl)});
+  return{n:arr.length,done:done.length,buy,res,roi:buyD?res/buyD*100:null,wr:done.length?wins/done.length*100:null,mins,hourly:mins?resTimed/(mins/60):null,hands,best,worst,avg:done.length?res/done.length:null,mw,ml,cw,cl,list:done};
+}
+function wallet(){
+  const w={USD:{start:+S().start.USD||0,dep:0,wd:0,bonus:0,game:0},RUB:{start:+S().start.RUB||0,dep:0,wd:0,bonus:0,game:0}};
+  D.tx.forEach(t=>{const c=w[t.cur]||w.USD;c[t.kind]+=+t.amt||0});
+  D.sessions.forEach(s=>{if(s.res!=null)(w[s.cur]||w.USD).game+=s.res});
+  for(const c of Object.values(w))c.bal=c.start+c.dep-c.wd+c.bonus+c.game;
+  return w;
+}
+
+/* ================= UI shell ================= */
+let view='home';
+try{view=localStorage.getItem(K+'_v')||'home'}catch(e){}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;try{localStorage.setItem(K+'_v',view)}catch(e){}render();scrollTo(0,0)};
+$('curSw').onclick=e=>{const b=e.target.closest('button');if(!b)return;S().view=b.dataset.c;save(true)};
+$('fab').onclick=()=>view==='wallet'?txSheet():addChooser();
+
+function render(){
+  document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  document.querySelectorAll('#curSw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===VC()));
+  const w=wallet(),tot=conv(w.USD.bal,'USD')+conv(w.RUB.bal,'RUB');
+  $('bal').textContent=money(tot);
+  const all=calc(D.sessions);
+  $('balSub').innerHTML=`<span>Банкролл</span><span>$ ${esc(nf2.format(w.USD.bal))}</span><span>${esc(nf0.format(w.RUB.bal))} ₽</span><span>Игра: <b>${esc(smoney(all.res))}</b></span><span>ROI: <b>${esc(pct(all.roi))}</b></span>`;
+  ({home:vHome,sessions:vSessions,stats:vStats,tour:vTour,wallet:vWallet,settings:vSettings})[view]();
+}
+
+function toast(msg,undo){
+  const r=$('toastRoot');r.innerHTML=`<div class="toast"><span>${esc(msg)}</span>${undo?'<button>Отменить</button>':''}</div>`;
+  if(undo)r.querySelector('button').onclick=()=>{undo();r.innerHTML=''};
+  clearTimeout(toast.t);toast.t=setTimeout(()=>r.innerHTML='',undo?6000:2500);
+}
+function sheet(title,html,mount){
+  const r=$('sheetRoot');
+  r.innerHTML=`<div class="ov"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h3>${esc(title)}<button data-x>Закрыть</button></h3>${html}</div></div>`;
+  const ov=r.firstChild;ov.onclick=e=>{if(e.target===ov||e.target.closest('[data-x]'))close()};
+  mount&&mount(ov.querySelector('.sheet'));
+}
+const close=()=>$('sheetRoot').innerHTML='';
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+/* ================= session forms ================= */
+const roomOpts=sel=>[...new Set([...S().rooms,sel].filter(Boolean))].map(r=>`<option ${r===sel?'selected':''}>${esc(r)}</option>`).join('');
+const curSeg=c=>`<div class="seg" data-g="cur"><button type="button" data-val="USD" aria-pressed="${c==='USD'}">$ доллары</button><button type="button" data-val="RUB" aria-pressed="${c==='RUB'}">₽ рубли</button></div>`;
+const typeSeg=t=>`<div class="seg" data-g="type">${Object.entries(TYPES).map(([k,v])=>`<button type="button" data-val="${k}" aria-pressed="${k===t}">${v}</button>`).join('')}</div>`;
+const limList=()=>[...new Set(D.sessions.map(s=>s.lim).filter(Boolean))].slice(-30);
+const tnameList=()=>[...new Set(D.sessions.map(s=>s.tname).filter(Boolean))].slice(-40);
+function segVal(root,g){const b=root.querySelector(`[data-g="${g}"] [aria-pressed="true"]`);return b&&b.dataset.val}
+function wireSegs(root,onChange){root.querySelectorAll('.seg[data-g]').forEach(sg=>sg.onclick=e=>{const b=e.target.closest('button');if(!b)return;sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));onChange&&onChange(sg.dataset.g,b.dataset.val)})}
+
+function addChooser(){
+  sheet('Что добавить?',`<div style="display:grid;gap:10px">
+    <button class="accent" data-a="live">Сел играть — запустить таймер</button>
+    <button class="primary" data-a="full">Записать сыгранную сессию</button>
+    <button data-a="tour">Записать турнир (место и приз)</button>
+    <button data-a="tx">Пополнение / вывод / бонус</button></div>`,el=>el.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
+      if(k==='live')liveSheet();if(k==='full')sessionSheet(null,'cash');if(k==='tour')sessionSheet(null,'mtt');if(k==='tx')txSheet()});
+}
+
+function sessionSheet(id,type0,finishing){
+  const s=id?D.sessions.find(x=>x.id===id):null;
+  const now=new Date();
+  const v=s?{...s}:{d:ymd(now),type:type0||S().defType,cur:S().defCur,room:S().defRoom,lim:'',buy:'',res:null,st:'',en:'',hands:'',mood:'',note:'',tname:'',place:'',field:'',prize:''};
+  if(finishing&&s&&s.live){v.st=hm(new Date(s.live));v.en=hm(now)}
+  let mode=isTour(v.type)?'prize':'pm', sign=v.res!=null&&v.res<0?-1:1;
+  const title=finishing?'Завершить сессию':s?'Изменить запись':isTour(v.type)?'Новый турнир':'Новая сессия';
+  sheet(title,`<form id="sf" class="grid2" autocomplete="off">
+    <div class="full">${typeSeg(v.type)}</div>
+    <div class="full">${curSeg(v.cur)}</div>
+    <div><label for="sd">Дата</label><input id="sd" type="date" value="${esc(v.d)}" required></div>
+    <div><label for="sr">Рум</label><select id="sr">${roomOpts(v.room)}</select></div>
+    <div class="full tonly"><label for="stn">Название турнира</label><input id="stn" list="tnl" value="${esc(v.tname||'')}" placeholder="Bounty Hunters $5.50"><datalist id="tnl">${tnameList().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+    <div class="full conly"><label for="sl">Лимит</label><input id="sl" list="limL" value="${esc(v.lim||'')}" placeholder="NL10, NL25…"><datalist id="limL">${limList().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+    <div><label for="sb"><span class="conly">Вложил (бай-ин + докупки)</span><span class="tonly">Бай-ин (+ ребаи)</span></label><input id="sb" inputmode="decimal" value="${esc(v.buy)}" placeholder="10"></div>
+    <div class="tonly"><label for="spz">Приз (0 если не в деньгах)</label><input id="spz" inputmode="decimal" value="${v.res!=null&&isTour(v.type)?esc(Math.round(((+v.buy||0)+v.res)*100)/100):''}" placeholder="0"></div>
+    <div class="tonly"><label for="spl">Моё место</label><input id="spl" inputmode="numeric" value="${esc(v.place||'')}" placeholder="3"></div>
+    <div class="tonly"><label for="sfd">Участников</label><input id="sfd" inputmode="numeric" value="${esc(v.field||'')}" placeholder="250"></div>
+    <div class="full conly"><label>Итог</label><div class="seg" data-g="mode"><button type="button" data-val="pm" aria-pressed="true">Плюс / минус</button><button type="button" data-val="co" aria-pressed="false">Сколько вывел со стола</button></div></div>
+    <div class="full conly pm"><div class="seg" data-g="sign"><button type="button" class="p" data-val="1" aria-pressed="${sign>0}">＋ Плюс</button><button type="button" class="m" data-val="-1" aria-pressed="${sign<0}">− Минус</button></div></div>
+    <div class="conly"><label for="sx"><span class="pmL">Сколько в плюсе/минусе</span><span class="coL" hidden>Вывел со стола</span></label><input id="sx" inputmode="decimal" value="${v.res!=null&&!isTour(v.type)?esc(Math.abs(v.res)):''}" placeholder="${s&&!finishing?'пусто — ещё играю':'0'}"></div>
+    <div class="conly"><label>&nbsp;</label><div id="sprev" class="hint" style="margin:12px 0 0"></div></div>
+    <div class="full tonly"><div id="tprev" class="hint" style="margin:0"></div></div>
+    <div><label for="sst">Начало</label><input id="sst" type="time" value="${esc(v.st||'')}"></div>
+    <div><label for="sen">Конец</label><input id="sen" type="time" value="${esc(v.en||'')}"></div>
+    <div><label for="sh">Раздач (необязательно)</label><input id="sh" inputmode="numeric" value="${esc(v.hands||'')}"></div>
+    <div><label for="sm">Состояние</label><select id="sm">${MOOD.map((m,i)=>`<option value="${i||''}" ${String(v.mood||'')===String(i||'')?'selected':''}>${m||'—'}</option>`).join('')}</select></div>
+    <div class="full"><label for="sn">Заметка</label><textarea id="sn" maxlength="300" placeholder="Как шла игра, ключевые раздачи…">${esc(v.note||'')}</textarea></div>
+    <div class="full row"><button type="submit" class="primary">${finishing?'Завершить':'Сохранить'}</button>${s&&!finishing?'<button type="button" class="danger" id="sdel">Удалить</button>':''}</div>
+  </form>`,el=>{
+    const f=el.querySelector('#sf');
+    const apply=()=>{const t=segVal(f,'type'),tr=isTour(t);
+      f.querySelectorAll('.tonly').forEach(x=>x.hidden=!tr);f.querySelectorAll('.conly').forEach(x=>x.hidden=tr);
+      const m=segVal(f,'mode');f.querySelector('.pm').hidden=tr||m!=='pm';f.querySelector('.pmL').hidden=m!=='pm';f.querySelector('.coL').hidden=m==='pm';prev()};
+    const prev=()=>{const c=segVal(f,'cur'),b=num(f.sb.value)||0;
+      const x=num(f.sx.value),m=segVal(f,'mode');
+      f.querySelector('#sprev').textContent=isFinite(x)?'Итог: '+smoney(m==='pm'?Math.abs(x)*(+segVal(f,'sign')||1):x-b,c):'';
+      const pz=num(f.spz.value);f.querySelector('#tprev').textContent=isFinite(pz)?'Итог турнира: '+smoney(pz-b,c)+(b?' · ROI '+pct((pz-b)/b*100):''):'';};
+    f.sb=f.querySelector('#sb');f.sx=f.querySelector('#sx');f.spz=f.querySelector('#spz');
+    wireSegs(f,apply);f.oninput=prev;apply();
+    if(s&&!finishing&&f.querySelector('#sdel'))f.querySelector('#sdel').onclick=()=>{close();removeSession(s.id)};
+    f.onsubmit=e=>{e.preventDefault();
+      const t=segVal(f,'type'),tr=isTour(t),cur=segVal(f,'cur');
+      const buy=f.sb.value.trim()===''?0:num(f.sb.value);if(!isFinite(buy)||buy<0)return f.sb.focus();
+      let res=null;
+      if(tr){const pz=f.spz.value.trim();if(pz!==''){const p=num(pz);if(!isFinite(p)||p<0)return f.spz.focus();res=Math.round((p-buy)*100)/100}else if(finishing||!s)return f.spz.focus()}
+      else{const xv=f.sx.value.trim();if(xv!==''){const x=num(xv);if(!isFinite(x))return f.sx.focus();res=segVal(f,'mode')==='pm'?Math.abs(x)*(+segVal(f,'sign')||1):Math.round((x-buy)*100)/100}else if(finishing||!s)return f.sx.focus()}
+      const o={...(s||{}),id:s?s.id:uid(),t:s?s.t:Date.now(),d:f.querySelector('#sd').value||ymd(new Date()),type:t,cur,room:f.querySelector('#sr').value,
+        lim:tr?'':f.querySelector('#sl').value.trim().slice(0,30),tname:tr?f.querySelector('#stn').value.trim().slice(0,80):'',
+        place:tr?(parseInt(f.querySelector('#spl').value)||''):'',field:tr?(parseInt(f.querySelector('#sfd').value)||''):'',
+        buy,res,st:f.querySelector('#sst').value,en:f.querySelector('#sen').value,hands:parseInt(f.querySelector('#sh').value)||'',
+        mood:f.querySelector('#sm').value,note:f.querySelector('#sn').value.trim().slice(0,300)};
+      if(res!=null){delete o.live;o.min=o.st&&o.en?0:(o.min||0)}
+      if(o.live==null)delete o.live;
+      if(finishing&&s&&s.live){o.min=Math.max(1,Math.round((Date.now()-s.live)/60000));o.st=hm(new Date(s.live));o.en=hm(new Date())}
+      if(o.st&&o.en&&!finishing)o.min=0;
+      const i=D.sessions.findIndex(x=>x.id===o.id);if(i>=0)D.sessions[i]=o;else D.sessions.push(o);
+      remember(o);close();save();toast(res==null?'Сохранено':'Записано: '+smoney(res,cur));
+    };
+  });
+}
+function remember(o){if(o.room&&!S().rooms.includes(o.room))S().rooms.push(o.room);S().defRoom=o.room||S().defRoom;}
+function removeSession(id){const i=D.sessions.findIndex(x=>x.id===id);if(i<0)return;const [s]=D.sessions.splice(i,1);save();toast('Запись удалена',()=>{D.sessions.splice(i,0,s);save()})}
+
+function liveSheet(){
+  sheet('Сел играть',`<form id="lf" class="grid2" autocomplete="off">
+    <div class="full">${typeSeg(S().defType)}</div>
+    <div class="full">${curSeg(S().defCur)}</div>
+    <div><label for="lr">Рум</label><select id="lr">${roomOpts(S().defRoom)}</select></div>
+    <div><label for="lb">Бай-ин</label><input id="lb" inputmode="decimal" placeholder="10" required></div>
+    <div class="full"><label for="ll">Лимит или название турнира</label><input id="ll" list="limL2" placeholder="NL10 / Daily Main $11"><datalist id="limL2">${[...limList(),...tnameList()].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+    <div class="full"><button class="accent" type="submit" style="width:100%">Запустить таймер</button></div></form>`,el=>{
+    const f=el.querySelector('#lf');wireSegs(f);
+    f.onsubmit=e=>{e.preventDefault();const b=num(f.querySelector('#lb').value);if(!(b>=0))return f.querySelector('#lb').focus();
+      const t=segVal(f,'type'),nm=f.querySelector('#ll').value.trim().slice(0,80);
+      const o={id:uid(),t:Date.now(),live:Date.now(),d:ymd(new Date()),type:t,cur:segVal(f,'cur'),room:f.querySelector('#lr').value,lim:isTour(t)?'':nm,tname:isTour(t)?nm:'',buy:b,res:null,st:hm(new Date()),en:'',note:''};
+      S().defType=t;D.sessions.push(o);remember(o);close();view='home';save();toast('Удачи за столом!')};
+  });
+}
+function rebuySheet(id){
+  const s=D.sessions.find(x=>x.id===id);if(!s)return;
+  sheet('Докупка',`<form id="rf" class="row"><div><label for="ra">Сумма, ${SYM[s.cur]}</label><input id="ra" inputmode="decimal" placeholder="${esc(s.buy||10)}" autofocus></div><button class="primary" type="submit">Добавить</button></form>
+    <p class="hint">Сейчас вложено: ${esc(money(s.buy,s.cur))}</p>`,el=>{const f=el.querySelector('#rf');f.onsubmit=e=>{e.preventDefault();const a=num(f.querySelector('#ra').value);if(!(a>0))return;s.buy=Math.round((+s.buy+a)*100)/100;s.rebuys=(s.rebuys||0)+1;close();save();toast('Докупка '+money(a,s.cur))}});
+}
+
+/* ================= wallet tx ================= */
+const TXK={dep:'Пополнение',wd:'Вывод',bonus:'Бонус / рейкбек'};
+function txSheet(id){
+  const t=id?D.tx.find(x=>x.id===id):null;
+  const v=t||{kind:'dep',cur:S().defCur,amt:'',d:ymd(new Date()),room:S().defRoom,note:''};
+  sheet(t?'Изменить операцию':'Касса',`<form id="tf" class="grid2" autocomplete="off">
+    <div class="full"><div class="seg" data-g="kind">${Object.entries(TXK).map(([k,n])=>`<button type="button" data-val="${k}" aria-pressed="${k===v.kind}">${n}</button>`).join('')}</div></div>
+    <div class="full">${curSeg(v.cur)}</div>
+    <div><label for="ta">Сумма</label><input id="ta" inputmode="decimal" value="${esc(v.amt)}" required></div>
+    <div><label for="td">Дата</label><input id="td" type="date" value="${esc(v.d)}"></div>
+    <div><label for="tr">Рум</label><select id="tr">${roomOpts(v.room)}</select></div>
+    <div><label for="tn">Заметка</label><input id="tn" value="${esc(v.note||'')}" maxlength="80"></div>
+    <div class="full row"><button class="primary" type="submit">Сохранить</button>${t?'<button type="button" class="danger" id="tdel">Удалить</button>':''}</div></form>`,el=>{
+    const f=el.querySelector('#tf');wireSegs(f);
+    if(t)f.querySelector('#tdel').onclick=()=>{const i=D.tx.indexOf(t);D.tx.splice(i,1);close();save();toast('Операция удалена',()=>{D.tx.splice(i,0,t);save()})};
+    f.onsubmit=e=>{e.preventDefault();const a=num(f.querySelector('#ta').value);if(!(a>0))return f.querySelector('#ta').focus();
+      const o={id:t?t.id:uid(),t:t?t.t:Date.now(),kind:segVal(f,'kind'),cur:segVal(f,'cur'),amt:a,d:f.querySelector('#td').value||ymd(new Date()),room:f.querySelector('#tr').value,note:f.querySelector('#tn').value.trim()};
+      if(t)Object.assign(t,o);else D.tx.push(o);close();view='wallet';save();toast(TXK[o.kind]+': '+money(a,o.cur))};
+  });
+}
+
+/* ================= views ================= */
+function sessionRow(s){
+  const tr=isTour(s.type);
+  const title=tr?(s.tname||TYPES[s.type]):(s.lim||'Кэш-сессия');
+  const placeTxt=tr&&s.place?` · ${s.place===1?TROPHY+' ':''}${s.place} место${s.field?' из '+s.field:''}`:'';
+  const m=minsOf(s);
+  return`<li data-id="${esc(s.id)}"><div><b>${esc(title)}</b>${s.live?'<span class="tag live">в игре</span>':''}<span class="tag">${esc(TYPES[s.type])}</span>
+    <div class="m">${esc(s.room||'')} · бай-ин ${esc(money(+s.buy||0,s.cur))}${s.rebuys?' ('+s.rebuys+' докуп.)':''}${placeTxt}${m?' · '+esc(dur(m)):''}${s.note?' · '+esc(s.note.slice(0,50)):''}</div></div>
+    <div class="r ${s.res==null?'':cls(s.res)}">${s.res==null?'…':esc(smoney(s.res,s.cur))}${s.cur!==VC()&&s.res!=null?`<div class="m">≈ ${esc(smoney(conv(s.res,s.cur)))}</div>`:''}</div></li>`;
+}
+function bindRows(root){root.querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>sessionSheet(li.dataset.id))}
+
+function liveCards(){
+  return D.sessions.filter(s=>s.live).map(s=>`<section class="card live" data-id="${esc(s.id)}">
+    <div class="m mute">${esc(TYPES[s.type])} · ${esc(s.lim||s.tname||'')} · ${esc(s.room||'')}</div>
+    <div class="t" data-start="${s.live}">0:00:00</div>
+    <div>Вложено <b>${esc(money(+s.buy||0,s.cur))}</b>${s.rebuys?` · докупок: ${s.rebuys}`:''}</div>
+    <div class="row" style="margin-top:12px"><button data-a="rb">＋ Докупка</button><button class="primary" data-a="fin">Завершить</button></div></section>`).join('');
+}
+function tick(){const now=Date.now();document.querySelectorAll('[data-start]').forEach(el=>{const s=Math.floor((now-+el.dataset.start)/1000);el.textContent=Math.floor(s/3600)+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)})}
+setInterval(tick,1000);
+
+function bindLive(root){root.querySelectorAll('.live[data-id]').forEach(c=>c.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;b.dataset.a==='rb'?rebuySheet(c.dataset.id):sessionSheet(c.dataset.id,null,true)})}
+
+function vHome(){
+  const t=new Date(),td=ymd(t),ws=ymd(monday(t)),ms=td.slice(0,8)+'01';
+  const cd=calc(D.sessions.filter(s=>s.d===td)),cw=calc(D.sessions.filter(s=>s.d>=ws&&s.d<=td)),cm=calc(D.sessions.filter(s=>s.d>=ms&&s.d<=td));
+  const recent=[...D.sessions].sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t).slice(0,6);
+  const all=calc(D.sessions);
+  $('view').innerHTML=`${liveCards()}
+  ${D.sessions.length?'':`<section class="card"><h2>Добро пожаловать</h2><p style="margin:0">Нажми красную кнопку ＋ внизу: «Сел играть», чтобы запустить таймер, или запиши уже сыгранную сессию или турнир.</p><p class="hint">Данные хранятся на этом устройстве. Для облачной копии открой Настройки → Синхронизация.</p></section>`}
+  <div class="kpis" style="margin-top:14px">
+    <div class="k"><small>Сегодня</small><strong class="${cls(cd.res)}">${esc(smoney(cd.res))}</strong><small>${cd.n} сесс. · вложено ${esc(money(cd.buy))}</small></div>
+    <div class="k"><small>Эта неделя</small><strong class="${cls(cw.res)}">${esc(smoney(cw.res))}</strong><small>${cw.n} сесс. · ROI ${esc(pct(cw.roi))}</small></div>
+    <div class="k"><small>${esc(MON[t.getMonth()][0].toUpperCase()+MON[t.getMonth()].slice(1))}</small><strong class="${cls(cm.res)}">${esc(smoney(cm.res))}</strong><small>${cm.n} сесс. · ROI ${esc(pct(cm.roi))}</small></div>
+    <div class="k"><small>В час</small><strong class="${cls(all.hourly)}">${all.hourly==null?'—':esc(smoney(all.hourly))}</strong><small>за всё время</small></div>
+    <div class="k"><small>Серия</small><strong>${all.cw?'<span class="win">'+all.cw+' в плюс</span>':all.cl?'<span class="loss">'+all.cl+' в минус</span>':'—'}</strong><small>рекорд: ${all.mw} подряд</small></div>
+  </div>
+  <section class="card"><h2>Банкролл <small>все сессии</small></h2><svg class="line" id="ln"></svg></section>
+  <section class="card"><h2>Последние записи <button style="min-height:36px" id="toS">Все</button></h2><ul class="list" id="rl">${recent.length?recent.map(sessionRow).join(''):'<li class="empty" style="display:block">Пока пусто</li>'}</ul></section>
+  <section class="card"><h2>Настройки</h2><button id="toSet" style="width:100%">Валюта, курс, румы, синхронизация, бэкап</button></section>`;
+  bindLive($('view'));bindRows($('rl'));tick();
+  $('toS').onclick=()=>{view='sessions';render()};$('toSet').onclick=()=>{view='settings';render()};
+  lineChart($('ln'),all.list,+0);
+}
+
+let sFilter={q:'',type:''};
+function vSessions(){
+  $('view').innerHTML=`<section class="card"><h2>Все записи <small id="sc"></small></h2>
+    <div class="filters"><input id="fq" placeholder="Поиск: лимит, турнир, заметка" value="${esc(sFilter.q)}"><select id="ft"><option value="">Все игры</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${sFilter.type===k?'selected':''}>${v}</option>`).join('')}</select></div>
+    <ul class="list" id="sl" style="margin-top:8px"></ul></section>`;
+  const draw=()=>{const q=sFilter.q.toLowerCase();
+    const arr=D.sessions.filter(s=>(!sFilter.type||s.type===sFilter.type)&&(!q||[s.lim,s.tname,s.note,s.room].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t);
+    $('sc').textContent=arr.length+' шт.';let last='',h='';
+    arr.forEach(s=>{if(s.d!==last){last=s.d;const dd=parse(s.d),day=calc(arr.filter(x=>x.d===s.d));h+=`<li class="dh">${esc(fmtD(dd))} ${dd.getFullYear()!==new Date().getFullYear()?dd.getFullYear():''}, ${WDL[dd.getDay()]} · <span class="${cls(day.res)}">${esc(smoney(day.res))}</span></li>`}h+=sessionRow(s)});
+    $('sl').innerHTML=h||'<li class="empty" style="display:block">Ничего не найдено</li>';bindRows($('sl'))};
+  $('fq').oninput=e=>{sFilter.q=e.target.value;draw()};$('ft').onchange=e=>{sFilter.type=e.target.value;draw()};draw();
+}
+
+/* ---- stats ---- */
+let P={kind:'month',anchor:new Date(),type:'',room:''};
+function prange(){
+  const a=new Date(P.anchor.getFullYear(),P.anchor.getMonth(),P.anchor.getDate()),cap=s=>s[0].toUpperCase()+s.slice(1);
+  if(P.kind==='day')return{s:a,e:a,label:fmtD(a)+', '+WDL[a.getDay()]};
+  if(P.kind==='week'){const s=monday(a),e=new Date(s);e.setDate(s.getDate()+6);return{s,e,label:fmtD(s)+' – '+fmtD(e)}}
+  if(P.kind==='month'){const s=new Date(a.getFullYear(),a.getMonth(),1),e=new Date(a.getFullYear(),a.getMonth()+1,0);return{s,e,label:cap(MON[s.getMonth()])+' '+s.getFullYear()}}
+  if(P.kind==='year'){const s=new Date(a.getFullYear(),0,1),e=new Date(a.getFullYear(),11,31);return{s,e,label:a.getFullYear()+' год'}}
+  return{s:null,e:null,label:'За всё время'};
+}
+function shiftP(n){const a=P.anchor;if(P.kind==='day')a.setDate(a.getDate()+n);else if(P.kind==='week')a.setDate(a.getDate()+7*n);else if(P.kind==='month')P.anchor=new Date(a.getFullYear(),a.getMonth()+n,1);else if(P.kind==='year')P.anchor=new Date(a.getFullYear()+n,0,1);render()}
+function vStats(){
+  const r=prange(),sS=r.s&&ymd(r.s),eS=r.e&&ymd(r.e);
+  const arr=D.sessions.filter(s=>(!sS||(s.d>=sS&&s.d<=eS))&&(!P.type||s.type===P.type)&&(!P.room||s.room===P.room));
+  const c=calc(arr);
+  const tx=D.tx.filter(t=>(!sS||(t.d>=sS&&t.d<=eS))&&(!P.room||t.room===P.room));
+  const bonus=tx.filter(t=>t.kind==='bonus').reduce((s,t)=>s+conv(t.amt,t.cur),0);
+  const k=(l,v,c2='')=>`<div class="k"><small>${l}</small><strong class="${c2}">${v}</strong></div>`;
+  $('view').innerHTML=`<section class="card">
+    <div class="seg" id="pk">${[['day','День'],['week','Неделя'],['month','Месяц'],['year','Год'],['all','Всё']].map(([x,n])=>`<button data-k="${x}" aria-pressed="${P.kind===x}">${n}</button>`).join('')}</div>
+    <div class="pnav" ${P.kind==='all'?'style="visibility:hidden"':''}><button id="pp" aria-label="Назад">‹</button><b>${esc(r.label)}</b><button id="pn" aria-label="Вперёд">›</button></div>
+    <div class="filters"><select id="pt"><option value="">Все игры</option>${Object.entries(TYPES).map(([x,v])=>`<option value="${x}" ${P.type===x?'selected':''}>${v}</option>`).join('')}</select><select id="pr"><option value="">Все румы</option>${S().rooms.map(x=>`<option ${P.room===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div></section>
+  <div class="kpis">
+    <div class="k hero"><small>Итог игры за период${bonus?' · + бонусы '+esc(money(bonus)):''}</small><strong>${esc(smoney(c.res+bonus))}</strong></div>
+    ${k('Вложено (бай-ины)',esc(money(c.buy)))}${k('ROI',esc(pct(c.roi)),cls(c.roi))}${k('Сессий',c.n+(c.n-c.done?` <small style="display:inline">(${c.n-c.done} в игре)</small>`:''))}
+    ${k('В плюс',c.wr==null?'—':c.wr.toFixed(0)+'%')}${k('Средний итог',c.avg==null?'—':esc(smoney(c.avg)),cls(c.avg))}${k('В час',c.hourly==null?'—':esc(smoney(c.hourly)),cls(c.hourly))}
+    ${k('Время в игре',esc(dur(c.mins)))}${k('Лучшая',c.best==null?'—':esc(smoney(c.best)),cls(c.best))}${k('Худшая',c.worst==null?'—':esc(smoney(c.worst)),cls(c.worst))}
+    ${k('Серия плюс / минус',`<span class="win">${c.mw}</span> / <span class="loss">${c.ml}</span>`)}${k('Раздач',c.hands?nf0.format(c.hands):'—')}${k('Бонусы, рейкбек',esc(money(bonus)))}
+  </div>
+  <section class="card"><h2>График банкролла <small>накопительно</small></h2><svg class="line" id="ln"></svg></section>
+  <section class="card"><h2 id="bt"></h2><div id="bars"></div></section>
+  ${P.kind==='month'?'<section class="card"><h2>Календарь</h2><div class="cal" id="cal"></div></section>':''}
+  <section class="card"><h2>По видам игры</h2><div class="scroll"><table id="bytype"></table></div></section>
+  <section class="card"><h2>По лимитам и турнирам</h2><div class="scroll"><table id="bylim"></table></div></section>
+  <section class="card"><h2>По дням недели</h2><div id="bywd"></div></section>`;
+  $('pk').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.kind=b.dataset.k;P.anchor=new Date();render()};
+  if($('pp')){$('pp').onclick=()=>shiftP(-1);$('pn').onclick=()=>shiftP(1)}
+  $('pt').onchange=e=>{P.type=e.target.value;render()};$('pr').onchange=e=>{P.room=e.target.value;render()};
+  lineChart($('ln'),c.list);
+  // bars
+  const byDay={};c.list.forEach(s=>byDay[s.d]=(byDay[s.d]||0)+conv(s.res,s.cur));
+  let b=[];
+  if(P.kind==='day'){b=c.list.map((s,i)=>({l:String(i+1),v:conv(s.res,s.cur)}));$('bt').textContent='По сессиям'}
+  else if(P.kind==='week'){for(let i=0;i<7;i++){const d=new Date(r.s);d.setDate(r.s.getDate()+i);b.push({l:WD[i],v:byDay[ymd(d)]||0})}$('bt').textContent='По дням'}
+  else if(P.kind==='month'){for(let i=1;i<=r.e.getDate();i++){b.push({l:(i===1||i%5===0)?String(i):'',v:byDay[ymd(new Date(r.s.getFullYear(),r.s.getMonth(),i))]||0})}$('bt').textContent='По дням'}
+  else{const bm={};c.list.forEach(s=>{const kk=s.d.slice(0,7);bm[kk]=(bm[kk]||0)+conv(s.res,s.cur)});
+    let ks=Object.keys(bm).sort();if(P.kind==='year')ks=Array.from({length:12},(_,i)=>r.s.getFullYear()+'-'+pad(i+1));else ks=ks.slice(-12);
+    b=ks.map(kk=>({l:MS[+kk.slice(5)-1],v:bm[kk]||0}));$('bt').textContent='По месяцам'}
+  const mx=Math.max(0,...b.map(x=>Math.abs(x.v)));
+  $('bars').innerHTML=(!b.length||!mx)?'<div class="empty">Нет завершённых сессий за период</div>':`<div class="chart">${b.map(x=>{const h=Math.abs(x.v)/mx*100;return`<div class="col" title="${esc(smoney(x.v))}"><div class="half u">${x.v>0?`<div class="bar" style="height:${h}%"></div>`:''}</div><div class="half d">${x.v<0?`<div class="bar" style="height:${h}%"></div>`:''}</div><span>${esc(x.l)}</span></div>`}).join('')}</div>`;
+  // calendar
+  if($('cal')){const first=(r.s.getDay()+6)%7,mxd=Math.max(1,...Object.values(byDay).map(Math.abs));let h=WD.map(w=>`<div class="h">${w}</div>`).join('')+'<div class="h" style="visibility:hidden"></div>'.repeat(first);
+    for(let i=1;i<=r.e.getDate();i++){const v=byDay[ymd(new Date(r.s.getFullYear(),r.s.getMonth(),i))];const st=v?`background:color-mix(in srgb,${v>0?'var(--win)':'var(--loss)'} ${Math.round(15+Math.abs(v)/mxd*55)}%,var(--bg))`:'';
+      h+=`<div style="${st}"><b>${i}</b>${v?`<em>${esc((v>0?'+':'−')+nf0.format(Math.abs(v)))}</em>`:''}</div>`}$('cal').innerHTML=h}
+  // by type
+  const tbl=(groups,head)=>{const rows=Object.entries(groups).map(([n,a])=>[n,calc(a)]).sort((x,y)=>y[1].res-x[1].res);
+    return rows.length?`<tr><th>${head}</th><th>Сесс.</th><th>Вложено</th><th>Итог</th><th>ROI</th><th>В час</th></tr>`+rows.map(([n,s])=>`<tr><td>${esc(n)}</td><td>${s.n}</td><td>${esc(money(s.buy))}</td><td class="${cls(s.res)}">${esc(smoney(s.res))}</td><td>${esc(pct(s.roi))}</td><td>${s.hourly==null?'—':esc(smoney(s.hourly))}</td></tr>`).join(''):'<tr><td class="empty">Нет данных</td></tr>'};
+  const g1={},g2={};arr.forEach(s=>{(g1[TYPES[s.type]]=g1[TYPES[s.type]]||[]).push(s);const n=isTour(s.type)?(s.tname||TYPES[s.type]):(s.lim||'Без лимита');(g2[n]=g2[n]||[]).push(s)});
+  $('bytype').innerHTML=tbl(g1,'Игра');$('bylim').innerHTML=tbl(g2,'Лимит / турнир');
+  // weekday
+  const wdv=Array(7).fill(0),wdn=Array(7).fill(0);c.list.forEach(s=>{const i=(parse(s.d).getDay()+6)%7;wdv[i]+=conv(s.res,s.cur);wdn[i]++});
+  const wm=Math.max(1e-9,...wdv.map(Math.abs));
+  $('bywd').innerHTML=c.list.length?WD.map((w,i)=>`<div class="hrow"><span>${w} <small class="mute">(${wdn[i]})</small></span><div class="hbar"><i style="left:${wdv[i]>=0?50:50-Math.abs(wdv[i])/wm*50}%;width:${Math.abs(wdv[i])/wm*50}%;background:${wdv[i]>=0?'var(--win)':'var(--loss)'}"></i></div><b class="${cls(wdv[i])}">${esc(smoney(wdv[i]))}</b></div>`).join(''):'<div class="empty">Нет данных</div>';
+}
+
+function lineChart(svg,list){
+  const draw=()=>{const W=svg.clientWidth||320,H=190,pl=6,pr=6,pt=16,pb=20;
+    if(!list.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".5" font-size="14">Нет завершённых сессий</text>`;return}
+    let acc=0;const pts=[0,...list.map(s=>acc+=conv(s.res,s.cur))];
+    const mn=Math.min(0,...pts),mx=Math.max(0,...pts),rg=mx-mn||1;
+    const x=i=>pl+i*(W-pl-pr)/Math.max(1,pts.length-1),y=v=>pt+(mx-v)/rg*(H-pt-pb);
+    const d=pts.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+    const last=pts[pts.length-1],col=last>=0?'var(--win)':'var(--loss)';
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+    svg.innerHTML=`<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-dasharray="4 4"/>
+      <path d="${d} L${x(pts.length-1)} ${y(0)} L${x(0)} ${y(0)}Z" fill="${col}" opacity=".12"/>
+      <path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="${x(pts.length-1)}" cy="${y(last)}" r="4.5" fill="${col}"/>
+      <text x="${W-pr}" y="${Math.max(12,y(last)-10)}" text-anchor="end" font-size="13" font-weight="700" fill="${col}">${esc(smoney(last))}</text>
+      <text x="${pl}" y="${H-4}" font-size="11" fill="currentColor" opacity=".55">${esc(fmtD(parse(list[0].d)))}</text>
+      <text x="${W-pr}" y="${H-4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".55">${esc(fmtD(parse(list[list.length-1].d)))}</text>
+      <text x="${pl}" y="12" font-size="11" fill="currentColor" opacity=".55">макс ${esc(smoney(mx))}</text>`};
+  draw();if(lineChart.ro)lineChart.ro.disconnect();lineChart.ro=new ResizeObserver(draw);lineChart.ro.observe(svg);
+}
+
+/* ---- tournaments ---- */
+function vTour(){
+  const tt=D.sessions.filter(s=>isTour(s.type));const c=calc(tt);
+  const cashes=c.list.filter(s=>s.res+(+s.buy||0)>0);
+  const prizes=c.list.reduce((a,s)=>a+conv(s.res+(+s.buy||0),s.cur),0);
+  const bestPlace=c.list.filter(s=>s.place).sort((a,b)=>a.place-b.place||(a.field&&b.field?a.place/a.field-b.place/b.field:0))[0];
+  const wins=c.list.filter(s=>s.place===1).length;
+  const top=[...cashes].sort((a,b)=>conv(b.res,b.cur)-conv(a.res,a.cur)).slice(0,10);
+  const k=(l,v,c2='')=>`<div class="k"><small>${l}</small><strong class="${c2}">${v}</strong></div>`;
+  $('view').innerHTML=`<div class="kpis" style="margin-top:14px">
+    <div class="k hero"><small>Турниры: итог за всё время</small><strong>${esc(smoney(c.res))}</strong></div>
+    ${k('Сыграно',c.done)}${k('В призах (ITM)',c.done?Math.round(cashes.length/c.done*100)+'%':'—')}${k('ROI',esc(pct(c.roi)),cls(c.roi))}
+    ${k('Сумма призов',esc(money(prizes)))}${k('Средний бай-ин',c.done?esc(money(c.buy/c.n)):'—')}${k('Побед (1 место)',wins?TROPHY+' '+wins:'0')}
+    ${k('Лучшее место',bestPlace?esc(bestPlace.place+(bestPlace.field?' из '+bestPlace.field:'')):'—')}${k('Самый крупный занос',top[0]?esc(smoney(conv(top[0].res,top[0].cur))):'—','win')}
+  </div>
+  <section class="card"><h2>Лучшие заносы</h2><ul class="list" id="tl">${top.length?top.map(sessionRow).join(''):'<li class="empty" style="display:block">Пока нет призовых турниров. Добавь турнир через ＋ → «Записать турнир».</li>'}</ul></section>
+  <section class="card"><h2>Все турниры <small>${tt.length}</small></h2><ul class="list" id="ta">${[...tt].sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t).map(sessionRow).join('')||'<li class="empty" style="display:block">Пусто</li>'}</ul></section>
+  <section class="card"><button class="primary" style="width:100%" id="addT">＋ Записать турнир</button></section>`;
+  bindRows($('tl'));bindRows($('ta'));$('addT').onclick=()=>sessionSheet(null,'mtt');
+}
+
+/* ---- wallet ---- */
+function vWallet(){
+  const w=wallet();
+  const col=c=>{const x=w[c];return`<section class="card"><h2>${c==='USD'?'Доллары $':'Рубли ₽'} <small>баланс</small></h2>
+    <div style="font-size:34px;font-weight:800">${esc(money(x.bal,c))}</div>
+    <div class="hrow"><span>Старт</span><span></span><b>${esc(money(x.start,c))}</b></div>
+    <div class="hrow"><span>Пополнения</span><span></span><b>${esc(money(x.dep,c))}</b></div>
+    <div class="hrow"><span>Выводы</span><span></span><b>${esc(x.wd?'−'+fmtIn(x.wd,c):money(0,c))}</b></div>
+    <div class="hrow"><span>Итог игры</span><span></span><b class="${cls(x.game)}">${esc(smoney(x.game,c))}</b></div>
+    <div class="hrow"><span>Бонусы</span><span></span><b>${esc(money(x.bonus,c))}</b></div>
+    <div class="hrow"><span>Чистая прибыль</span><span class="mute" style="font-size:12px">вывел − внёс + на счету</span><b class="${cls(x.wd-x.dep-x.start+x.bal)}">${esc(smoney(x.wd-x.dep-x.start+x.bal,c))}</b></div></section>`};
+  const tx=[...D.tx].sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t);
+  $('view').innerHTML=`<div class="grid2" style="margin-top:0">${col('USD')}${col('RUB')}</div>
+  <section class="card"><div class="row"><button class="primary" data-k="dep">＋ Пополнение</button><button data-k="wd">Вывод</button><button data-k="bonus">Бонус</button></div></section>
+  <section class="card"><h2>Операции <small>${tx.length}</small></h2><ul class="list" id="txl">${tx.length?tx.map(t=>`<li data-id="${esc(t.id)}"><div><b>${TXK[t.kind]}</b><div class="m">${esc(fmtD(parse(t.d)))} · ${esc(t.room||'')}${t.note?' · '+esc(t.note):''}</div></div><div class="r ${t.kind==='wd'?'loss':'win'}">${t.kind==='wd'?'−':'+'}${esc(fmtIn(t.amt,t.cur))}</div></li>`).join(''):'<li class="empty" style="display:block">Пополнения, выводы и бонусы появятся здесь</li>'}</ul></section>`;
+  $('view').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{txSheet();setTimeout(()=>{const x=document.querySelector(`#tf [data-g=kind] [data-val=${b.dataset.k}]`);x&&x.click()},0)});
+  $('txl').querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>txSheet(li.dataset.id));
+}
+
+/* ---- settings ---- */
+function vSettings(){
+  const st=S();
+  $('view').innerHTML=`<section class="card"><h2>Валюта и курс</h2><div class="grid2">
+    <div><label for="xr">Курс: сколько ₽ за $1</label><input id="xr" inputmode="decimal" value="${esc(st.rate)}"></div>
+    <div><label for="xdc">Валюта по умолчанию</label><select id="xdc"><option value="USD" ${st.defCur==='USD'?'selected':''}>$ доллары</option><option value="RUB" ${st.defCur==='RUB'?'selected':''}>₽ рубли</option></select></div>
+    <div><label for="xsu">Стартовый банкролл, $</label><input id="xsu" inputmode="decimal" value="${esc(st.start.USD||'')}" placeholder="0"></div>
+    <div><label for="xsr">Стартовый банкролл, ₽</label><input id="xsr" inputmode="decimal" value="${esc(st.start.RUB||'')}" placeholder="0"></div>
+    <div class="full"><label for="xrm">Румы через запятую</label><input id="xrm" value="${esc(st.rooms.join(', '))}"></div>
+    <div class="full"><button class="primary" id="xs">Сохранить</button></div></div>
+    <p class="hint">Курс нужен только для общего итога и переключателя $ / ₽ сверху. Каждая запись хранится в своей валюте.</p></section>
+  <section class="card"><h2>Облачная синхронизация <small id="gst"></small></h2>
+    <p style="margin-top:0">Данные сохраняются в приватный gist в твоём GitHub и подтягиваются на любом устройстве.</p>
+    <ol class="hint" style="padding-left:18px;margin:0 0 10px"><li>Открой <a href="https://github.com/settings/tokens/new?scopes=gist&description=Poker%20wallet" target="_blank" rel="noopener">github.com/settings/tokens/new</a> (classic token)</li><li>Отметь только галочку <b>gist</b>, срок — «No expiration», нажми Generate</li><li>Скопируй токен и вставь сюда</li></ol>
+    <div class="row"><div><label for="gt">Токен GitHub</label><input id="gt" type="password" autocomplete="off" placeholder="${GS.tok?'•••• сохранён':'ghp_…'}"></div><button class="primary" id="gc">${GS.tok?'Обновить':'Подключить'}</button></div>
+    ${GS.tok?'<div class="row" style="margin-top:8px"><button id="gpush">Отправить сейчас</button><button id="gpull">Загрузить из облака</button><button class="danger" id="goff">Отключить</button></div>':''}
+    <p class="hint">Токен хранится только на этом устройстве и даёт доступ только к gist-ам.</p></section>
+  <section class="card"><h2>Бэкап</h2><div class="row"><button id="bx">Скачать бэкап (.json)</button><button id="bi">Загрузить бэкап</button><button id="bc">Скачать CSV</button></div>
+    <input type="file" id="bf" accept=".json,application/json" hidden><p class="hint" id="bmsg">Сохраняй бэкап раз в неделю в «Файлы» — на всякий случай.</p></section>
+  <section class="card"><h2>Опасная зона</h2><button class="danger" id="wipe">Удалить все данные на устройстве</button></section>`;
+  $('gst').textContent=GS.tok?(GS.gist?'подключено':'токен сохранён'):'выключена';
+  $('xs').onclick=()=>{const r=num($('xr').value);if(!(r>0))return $('xr').focus();st.rate=r;st.defCur=$('xdc').value;
+    st.start={USD:num($('xsu').value)||0,RUB:num($('xsr').value)||0};
+    const rooms=$('xrm').value.split(',').map(x=>x.trim()).filter(Boolean);st.rooms=rooms.length?rooms:['ПокерОК'];if(!st.rooms.includes(st.defRoom))st.defRoom=st.rooms[0];save();toast('Сохранено')};
+  $('gc').onclick=async()=>{const t=$('gt').value.trim();if(!t&&!GS.tok)return $('gt').focus();if(t){GS.tok=t;GS.gist='';saveGS()}await connectGist(true);render()};
+  if($('gpush')){$('gpush').onclick=()=>push(true);$('gpull').onclick=()=>pull(true);$('goff').onclick=()=>{GS.tok='';GS.gist='';saveGS();syncMsg('');render();toast('Синхронизация отключена')}}
+  $('bx').onclick=()=>dl('poker-wallet-'+ymd(new Date())+'.json',JSON.stringify(D,null,1),'application/json');
+  $('bc').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const rows=[['Дата','Тип','Рум','Валюта','Лимит','Турнир','Место','Участников','Бай-ин','Итог','Начало','Конец','Минут','Раздач','Состояние','Заметка'],...[...D.sessions].sort((a,b)=>a.d.localeCompare(b.d)).map(s=>[s.d,TYPES[s.type],s.room,s.cur,s.lim,s.tname,s.place,s.field,s.buy,s.res??'',s.st,s.en,minsOf(s)||'',s.hands,s.mood,s.note])];
+    dl('poker-sessions-'+ymd(new Date())+'.csv','﻿'+rows.map(r=>r.map(q).join(';')).join('\n'),'text/csv')};
+  $('bi').onclick=()=>$('bf').click();
+  $('bf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!Array.isArray(o.sessions))throw 0;
+    const d=DEF();D={...d,...o,settings:{...d.settings,...o.settings}};save();toast('Бэкап загружен: '+D.sessions.length+' сессий')}catch(x){$('bmsg').textContent='Это не файл бэкапа кошелька.'}};
+  $('wipe').onclick=e=>{const b=e.target;if(!b.dataset.c){b.dataset.c=1;b.textContent='Точно? Нажми ещё раз — удалится всё';return}const old=D;D=DEF();D.settings=old.settings;save();toast('Все записи удалены',()=>{D=old;save()})};
+}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+
+/* ================= GitHub Gist sync ================= */
+const GK=K+'_gist';
+let GS={tok:'',gist:''};try{GS={...GS,...JSON.parse(localStorage.getItem(GK)||'{}')}}catch(e){}
+const saveGS=()=>{try{localStorage.setItem(GK,JSON.stringify(GS))}catch(e){}};
+const FN='poker-wallet-data.json';
+const syncMsg=t=>$('sync').textContent=t;
+async function gh(path,opt={}){
+  const r=await fetch('https://api.github.com'+path,{...opt,headers:{Authorization:'Bearer '+GS.tok,Accept:'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.json();
+}
+async function findGist(){for(let p=1;p<=5;p++){const l=await gh('/gists?per_page=100&page='+p);const g=l.find(x=>x.files&&x.files[FN]);if(g)return g.id;if(l.length<100)break}return''}
+async function remoteData(){const g=await gh('/gists/'+GS.gist);const f=g.files[FN];if(!f)return null;let txt=f.content;if(f.truncated)txt=await (await fetch(f.raw_url)).text();return JSON.parse(txt)}
+let pushT=null,busy=false;
+function schedulePush(){if(!GS.tok||!GS.gist)return;clearTimeout(pushT);syncMsg('Изменения сохраняются…');pushT=setTimeout(()=>push(),2500)}
+async function push(manual){
+  pushT=null;if(!GS.tok)return;if(busy){schedulePush();return}busy=true;
+  try{const body=JSON.stringify({files:{[FN]:{content:JSON.stringify(D)}}});
+    if(!GS.gist){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Покерный кошелёк — данные',public:false,files:{[FN]:{content:JSON.stringify(D)}}})});GS.gist=g.id;saveGS()}
+    else await gh('/gists/'+GS.gist,{method:'PATCH',body});
+    syncMsg('☁ Сохранено в облаке · '+hm(new Date()));manual&&toast('Отправлено в облако')}
+  catch(e){syncMsg(e.status===401?'Облако: токен не подходит — проверь в настройках':'Облако недоступно — данные сохранены на телефоне')}
+  finally{busy=false}
+}
+async function pull(manual){
+  try{const r=await remoteData();if(!r||!Array.isArray(r.sessions)){manual&&toast('В облаке пока пусто');return}
+    if(manual||(r.updatedAt||0)>(D.updatedAt||0)){const d=DEF();D={...d,...r,settings:{...d.settings,...r.settings}};localStorage.setItem(K,JSON.stringify(D));render();syncMsg('☁ Загружено из облака · '+hm(new Date()));manual&&toast('Загружено из облака')}
+    else if((r.updatedAt||0)<(D.updatedAt||0))push();else syncMsg('☁ Всё синхронизировано')}
+  catch(e){syncMsg(e.status===401?'Облако: токен не подходит':'Облако недоступно — работаю офлайн')}
+}
+async function connectGist(manual){
+  if(!GS.tok)return;syncMsg('Подключаюсь к облаку…');
+  try{if(!GS.gist){GS.gist=await findGist();saveGS()}
+    if(GS.gist)await pull(false);else await push(false);
+    manual&&toast('Облако подключено')}
+  catch(e){syncMsg(e.status===401?'Облако: токен не подходит':'Облако недоступно');if(e.status===401&&manual)toast('Токен не подошёл. Проверь галочку gist.')}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&GS.tok&&GS.gist&&!pushT)pull(false)});
+
+/* ================= start ================= */
+render();
+if(GS.tok)connectGist(false);else syncMsg(D.sessions.length?'Данные на этом устройстве':'');
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
