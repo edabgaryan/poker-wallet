@@ -285,7 +285,7 @@ function wallet(){
   const w={USD:mk('USD'),RUB:mk('RUB')};
   D.tx.forEach(t=>{const c=w[t.cur]||w.USD;c[t.kind]=(c[t.kind]||0)+(+t.amt||0)});
   D.sessions.forEach(s=>{if(s.res!=null)(w[s.cur]||w.USD).game+=s.res});
-  for(const c of Object.values(w))c.bal=Math.round((c.start+c.dep-c.wd+c.bonus+c.adj-c.exp+c.game)*100)/100;
+  for(const c of Object.values(w))c.bal=Math.round((c.start+c.dep-c.wd+c.bonus+c.adj+c.game)*100)/100;
   return w;
 }
 const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<10||h>=20)?b:c};
@@ -298,7 +298,7 @@ try{view=localStorage.getItem(K+'_v')||'home'}catch(e){}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;try{localStorage.setItem(K+'_v',view)}catch(e){}render();scrollTo(0,0)};
 $('curSw').onclick=e=>{const b=e.target.closest('button');if(!b)return;S().view=b.dataset.c;save(true)};
 $('setBtn').onclick=()=>{view='settings';render();scrollTo(0,0)};
-$('fab').onclick=()=>view==='wallet'?txSheet():addChooser();
+$('fab').onclick=()=>view==='wallet'?(wTab==='exp'?txSheet(null,'exp'):txSheet()):addChooser();
 
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
@@ -458,15 +458,16 @@ function rebuySheet(id){
 }
 
 /* ================= wallet tx ================= */
-const TXK={dep:'Пополнение',wd:'Вывод',exp:'Расход',bonus:'Бонус'};
+const TXK={dep:'Пополнение',wd:'Вывод',bonus:'Бонус'};
 const TXN={...TXK,adj:'Правка баланса',exp:'Расход'};
 const CATS={road:'Дорога',stay:'Жильё',food:'Еда',tips:'Чаевые',other:'Другое'};
 const tripList=()=>[...new Set([...D.sessions.map(x=>x.trip),...D.tx.map(x=>x.trip)].filter(Boolean))];
-function txSheet(id){
+function txSheet(id,kind0){
   const t=id?D.tx.find(x=>x.id===id):null;
-  const v=t||{kind:'dep',cur:S().defCur,amt:'',d:ymd(new Date()),room:S().defRoom,note:'',cat:'road',trip:''};
-  sheet(t?'Изменить операцию':'Касса',`<form id="tf" class="grid2" autocomplete="off">
-    <div class="full"><div class="seg" data-g="kind">${Object.entries(TXK).map(([k,n])=>`<button type="button" data-val="${k}" aria-pressed="${k===v.kind}">${n}</button>`).join('')}</div></div>
+  const isEx=t?t.kind==='exp':kind0==='exp';
+  const v=t||{kind:kind0||'dep',cur:S().defCur,amt:'',d:ymd(new Date()),room:S().defRoom,note:'',cat:'road',trip:''};
+  sheet(isEx?(t?'Изменить расход':'Новый расход'):(t?'Изменить операцию':'Касса'),`<form id="tf" class="grid2" autocomplete="off">
+    <div class="full" ${isEx?'hidden':''}><div class="seg" data-g="kind">${Object.entries(isEx?{exp:'Расход'}:TXK).map(([k,n])=>`<button type="button" data-val="${k}" aria-pressed="${k===v.kind}">${n}</button>`).join('')}</div></div>
     <div class="full">${curSeg(v.cur)}</div>
     <div><label for="ta">Сумма</label><input id="ta" inputmode="decimal" value="${esc(v.amt)}" required></div>
     <div><label for="td">Дата</label><input id="td" type="date" value="${esc(v.d)}"></div>
@@ -480,7 +481,7 @@ function txSheet(id){
     f.onsubmit=e=>{e.preventDefault();const a=num(f.querySelector('#ta').value);if(!(a>0))return f.querySelector('#ta').focus();
       const o={id:t?t.id:uid(),t:t?t.t:Date.now(),kind:segVal(f,'kind'),cur:segVal(f,'cur'),amt:a,d:f.querySelector('#td').value||ymd(new Date()),room:f.querySelector('#tr').value.trim(),note:f.querySelector('#tn').value.trim()};
       if(o.kind==='exp'){o.cat=segVal(f,'cat')||'other';o.trip=f.querySelector('#ttr').value.trim().slice(0,60);o.room=''}else{delete o.cat;delete o.trip}
-      if(t){delete t.cat;delete t.trip;Object.assign(t,o)}else D.tx.push(o);close();view='wallet';save();toast(TXN[o.kind]+': '+money(a,o.cur))};
+      if(t){delete t.cat;delete t.trip;Object.assign(t,o)}else D.tx.push(o);close();view='wallet';wTab=o.kind==='exp'?'exp':'bank';save();toast(TXN[o.kind]+': '+money(a,o.cur))};
   });
 }
 
@@ -773,30 +774,48 @@ function vTour(){
 }
 
 /* ---- wallet ---- */
+let wTab='bank';
 function vWallet(){
   const w=wallet();
-  const col=c=>{const x=w[c],prof=Math.round((x.wd-x.dep-x.start+x.bal)*100)/100;return`<section class="card"><div class="wh"><h2>${c==='USD'?'Доллары $':'Рубли ₽'}</h2><button class="sm" data-bal="${c}">Указать баланс</button></div>
-    <div class="wbig">${esc(money(x.bal,c))}</div>
-    <div class="wr"><span>Стартовый банкролл</span><b>${esc(money(x.start,c))}</b></div>
-    <div class="wr"><span>Пополнения</span><b>${esc(money(x.dep,c))}</b></div>
-    <div class="wr"><span>Выводы</span><b>${esc(x.wd?'−'+fmtIn(x.wd,c):money(0,c))}</b></div>
-    <div class="wr"><span>Итог игры</span><b class="${cls(x.game)}">${esc(smoney(x.game,c))}</b></div>
-    <div class="wr"><span>Бонусы, рейкбек</span><b>${esc(money(x.bonus,c))}</b></div>
-    ${x.exp?`<div class="wr"><span>Расходы</span><b class="loss">−${esc(fmtIn(x.exp,c))}</b></div>`:''}
-    ${x.adj?`<div class="wr"><span>Правки баланса</span><b class="${cls(x.adj)}">${esc(smoney(x.adj,c))}</b></div>`:''}
-    <div class="wr"><span>Чистая прибыль<small>выведено − внесено + на счету</small></span><b class="${cls(prof)}">${esc(smoney(prof,c))}</b></div></section>`};
-  const tx=[...D.tx].sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t);
-  const sign=t=>t.kind==='wd'||t.kind==='exp'?-1:t.kind==='adj'?Math.sign(t.amt):1;
-  const ex=D.tx.filter(t=>t.kind==='exp');
-  const trips=tripList().map(n=>{const g=D.sessions.filter(x=>x.trip===n&&x.res!=null),e=ex.filter(t=>t.trip===n),gr=g.reduce((a,x)=>a+conv(x.res,x.cur),0),er=e.reduce((a,t)=>a+conv(t.amt,t.cur),0),ds=[...g.map(x=>x.d),...e.map(t=>t.d)].sort();return{n,gr,er,net:gr-er,ng:g.length,d1:ds[0],d2:ds[ds.length-1]}}).sort((a,b)=>(b.d2||'').localeCompare(a.d2||''));
-  const cats=Object.entries(CATS).map(([k,l])=>[l,ex.filter(t=>(t.cat||'other')===k).reduce((a,t)=>a+conv(t.amt,t.cur),0)]).filter(x=>x[1]);const cmax=Math.max(1e-9,...cats.map(x=>x[1]));
-  $('view').innerHTML=`${col('USD')}${col('RUB')}
-  <section class="card"><div class="row"><button class="primary" data-k="dep">＋ Пополнение</button><button data-k="wd">Вывод</button><button data-k="exp">Расход</button><button data-k="bonus">Бонус</button></div></section>
-  ${trips.length?`<section class="card"><h2>Серии и поездки <small>игра − расходы</small></h2>${trips.map(t=>`<div class="trip"><div class="th"><b>${esc(t.n)}</b><b class="${cls(t.net)}">${esc(smoney(Math.round(t.net*100)/100))}</b></div><small>${t.d1?esc(fmtD(parse(t.d1)))+(t.d2&&t.d2!==t.d1?' – '+esc(fmtD(parse(t.d2))):''):''} · игра <span class="${cls(t.gr)}">${esc(smoney(Math.round(t.gr*100)/100))}</span> (${t.ng} ${plural(t.ng,'игра','игры','игр')}) · расходы ${t.er?'−'+esc(fmtIn(t.er,VC())):esc(money(0))}</small></div>`).join('')}</section>`:''}
-  ${cats.length?`<section class="card"><h2>Расходы по категориям</h2>${cats.map(([l,v])=>`<div class="hrow"><span>${esc(l)}</span><div class="hbar"><i style="left:0;width:${v/cmax*100}%;background:var(--loss)"></i></div><b>−${esc(fmtIn(v,VC()))}</b></div>`).join('')}</section>`:''}
-  <section class="card"><h2>Операции <small>${tx.length}</small></h2><ul class="list" id="txl">${tx.length?tx.map(t=>`<li data-id="${esc(t.id)}"><div><b>${TXN[t.kind]||t.kind}</b><div class="m">${esc(fmtD(parse(t.d)))}${t.kind==='exp'?' · '+esc(CATS[t.cat]||'Другое')+(t.trip?' · '+esc(t.trip):''):''}${t.room?' · '+esc(t.room):''}${t.note?' · '+esc(t.note):''}</div></div><div class="r ${sign(t)<0?'loss':'win'}">${sign(t)<0?'−':'+'}${esc(fmtIn(Math.abs(t.amt),t.cur))}</div></li>`).join(''):'<li class="empty" style="display:block">Пополнения, выводы, расходы и бонусы появятся здесь</li>'}</ul></section>`;
-  $('view').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{txSheet();setTimeout(()=>{const x=document.querySelector(`#tf [data-g=kind] [data-val=${b.dataset.k}]`);x&&x.click()},0)});
-  $('view').querySelectorAll('[data-bal]').forEach(b=>b.onclick=()=>balSheet(b.dataset.bal));
+  const tabs=`<div class="seg" id="wtab" style="margin-top:14px"><button data-t="bank" aria-pressed="${wTab==='bank'}">Банкролл</button><button data-t="exp" aria-pressed="${wTab==='exp'}">Расходы</button></div>`;
+  const liTx=(t,sign)=>`<li data-id="${esc(t.id)}"><div><b>${t.kind==='exp'?esc(CATS[t.cat]||'Другое'):TXN[t.kind]||t.kind}</b><div class="m">${esc(fmtD(parse(t.d)))}${t.trip?' · '+esc(t.trip):''}${t.room?' · '+esc(t.room):''}${t.note?' · '+esc(t.note):''}</div></div><div class="r ${sign<0?'loss':'win'}">${sign<0?'−':'+'}${esc(fmtIn(Math.abs(t.amt),t.cur))}</div></li>`;
+  if(wTab==='exp'){
+    const ex=D.tx.filter(t=>t.kind==='exp').sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t);
+    const tot=c=>ex.filter(t=>t.cur===c).reduce((a,t)=>a+t.amt,0);
+    const all=ex.reduce((a,t)=>a+conv(t.amt,t.cur),0),ms=ymd(new Date()).slice(0,8)+'01',mon=ex.filter(t=>t.d>=ms).reduce((a,t)=>a+conv(t.amt,t.cur),0);
+    const trips=tripList().map(n=>{const g=D.sessions.filter(x=>x.trip===n&&x.res!=null),e=ex.filter(t=>t.trip===n),gr=g.reduce((a,x)=>a+conv(x.res,x.cur),0),er=e.reduce((a,t)=>a+conv(t.amt,t.cur),0),ds=[...g.map(x=>x.d),...e.map(t=>t.d)].sort();return{n,gr,er,net:gr-er,ng:g.length,d1:ds[0],d2:ds[ds.length-1]}}).sort((a,b)=>(b.d2||'').localeCompare(a.d2||''));
+    const cats=Object.entries(CATS).map(([k,l])=>[l,ex.filter(t=>(t.cat||'other')===k).reduce((a,t)=>a+conv(t.amt,t.cur),0)]).filter(x=>x[1]);const cmax=Math.max(1e-9,...cats.map(x=>x[1]));
+    $('view').innerHTML=`${tabs}
+    <section class="card"><h2>Расходы <small>отдельно от банкролла</small></h2>
+      <div class="wbig">${all?'−'+esc(fmtIn(all,VC())):esc(money(0))}</div>
+      <div class="wr"><span>В долларах</span><b>${tot('USD')?'−'+esc(fmtIn(tot('USD'),'USD')):esc(money(0,'USD'))}</b></div>
+      <div class="wr"><span>В рублях</span><b>${tot('RUB')?'−'+esc(fmtIn(tot('RUB'),'RUB')):esc(money(0,'RUB'))}</b></div>
+      <div class="wr"><span>В этом месяце</span><b>${mon?'−'+esc(fmtIn(mon,VC())):esc(money(0))}</b></div>
+      <button class="primary big" id="addEx" style="width:100%;margin-top:12px">＋ Расход</button>
+      <p class="hint">Расходы не списываются с банкролла. Это отдельный учёт трат на серии и поездки: дорога, жильё, еда, чаевые.</p></section>
+    ${trips.length?`<section class="card"><h2>Серии и поездки <small>игра − расходы</small></h2>${trips.map(t=>`<div class="trip"><div class="th"><b>${esc(t.n)}</b><b class="${cls(t.net)}">${esc(smoney(Math.round(t.net*100)/100))}</b></div><small>${t.d1?esc(fmtD(parse(t.d1)))+(t.d2&&t.d2!==t.d1?' – '+esc(fmtD(parse(t.d2))):''):''} · игра <span class="${cls(t.gr)}">${esc(smoney(Math.round(t.gr*100)/100))}</span> (${t.ng} ${plural(t.ng,'игра','игры','игр')}) · расходы ${t.er?'−'+esc(fmtIn(t.er,VC())):esc(money(0))}</small></div>`).join('')}</section>`:''}
+    ${cats.length?`<section class="card"><h2>По категориям</h2>${cats.map(([l,v])=>`<div class="hrow"><span>${esc(l)}</span><div class="hbar"><i style="left:0;width:${v/cmax*100}%;background:var(--loss)"></i></div><b>−${esc(fmtIn(v,VC()))}</b></div>`).join('')}</section>`:''}
+    <section class="card"><h2>Все расходы <small>${ex.length}</small></h2><ul class="list" id="txl">${ex.length?ex.map(t=>liTx(t,-1)).join(''):'<li class="empty" style="display:block">Здесь будут траты на серии и поездки</li>'}</ul></section>`;
+    $('addEx').onclick=()=>txSheet(null,'exp');
+  }else{
+    const col=c=>{const x=w[c],prof=Math.round((x.wd-x.dep-x.start+x.bal)*100)/100;return`<section class="card"><div class="wh"><h2>${c==='USD'?'Доллары $':'Рубли ₽'}</h2><button class="sm" data-bal="${c}">Указать баланс</button></div>
+      <div class="wbig">${esc(money(x.bal,c))}</div>
+      <div class="wr"><span>Стартовый банкролл</span><b>${esc(money(x.start,c))}</b></div>
+      <div class="wr"><span>Пополнения</span><b>${esc(money(x.dep,c))}</b></div>
+      <div class="wr"><span>Выводы</span><b>${esc(x.wd?'−'+fmtIn(x.wd,c):money(0,c))}</b></div>
+      <div class="wr"><span>Итог игры</span><b class="${cls(x.game)}">${esc(smoney(x.game,c))}</b></div>
+      <div class="wr"><span>Бонусы, рейкбек</span><b>${esc(money(x.bonus,c))}</b></div>
+      ${x.adj?`<div class="wr"><span>Правки баланса</span><b class="${cls(x.adj)}">${esc(smoney(x.adj,c))}</b></div>`:''}
+      <div class="wr"><span>Чистая прибыль<small>выведено − внесено + на счету</small></span><b class="${cls(prof)}">${esc(smoney(prof,c))}</b></div></section>`};
+    const tx=D.tx.filter(t=>t.kind!=='exp').sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t);
+    const sign=t=>t.kind==='wd'?-1:t.kind==='adj'?Math.sign(t.amt):1;
+    $('view').innerHTML=`${tabs}${col('USD')}${col('RUB')}
+    <section class="card"><div class="row"><button class="primary" data-k="dep">＋ Пополнение</button><button data-k="wd">Вывод</button><button data-k="bonus">Бонус</button></div></section>
+    <section class="card"><h2>Операции <small>${tx.length}</small></h2><ul class="list" id="txl">${tx.length?tx.map(t=>liTx(t,sign(t))).join(''):'<li class="empty" style="display:block">Пополнения, выводы и бонусы появятся здесь</li>'}</ul></section>`;
+    $('view').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{txSheet();setTimeout(()=>{const x=document.querySelector(`#tf [data-g=kind] [data-val=${b.dataset.k}]`);x&&x.click()},0)});
+    $('view').querySelectorAll('[data-bal]').forEach(b=>b.onclick=()=>balSheet(b.dataset.bal));
+  }
+  $('wtab').onclick=e=>{const b=e.target.closest('button');if(!b)return;wTab=b.dataset.t;render()};
   $('txl').querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>{const t=D.tx.find(x=>x.id===li.dataset.id);if(t)t.kind==='adj'?adjSheet(t):txSheet(t.id)});
 }
 
