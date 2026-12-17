@@ -765,7 +765,7 @@ function vHome(){
   $('view').innerHTML=`${alertsHtml(tiltAlerts())}${liveCards()}
   ${openG.length?`<section class="card" style="border-color:rgba(242,193,78,.45)"><h2>Незакрытые игры <small>${openG.length}</small></h2><p class="hint" style="margin:-6px 0 6px">Результат не записан — они не попадают в статистику.</p>${openG.map(s=>`<div class="tk"><div><b>${esc(isPrize(s.type)?(s.tname||TYPES[s.type]):(s.lim||TYPES[s.type]))}</b><small class="mute" style="display:block">${esc(fmtD(parse(s.d)))} · ${esc(s.room||'')} · бай-ин ${esc(money(+s.buy||0,s.cur))}</small></div><button class="sm primary" data-close="${esc(s.id)}">Закрыть</button></div>`).join('')}</section>`:''}
   ${goalsCard(cm)}
-  ${D.sessions.length?'':`<section class="card"><h2>Добро пожаловать</h2><p style="margin:0">Нажми красную кнопку ＋ внизу: «Сел играть», чтобы запустить таймер, или запиши уже сыгранную сессию или турнир.</p><p class="hint">Данные хранятся на этом устройстве. Для облачной копии открой Настройки → Синхронизация.</p></section>`}
+  ${D.sessions.length?'':`<section class="card"><h2>Добро пожаловать</h2><p style="margin:0">Нажми зелёную кнопку ＋ внизу: «Сел играть», чтобы запустить таймер, или запиши уже сыгранную сессию или турнир.</p><p class="hint">Данные хранятся на этом устройстве. Для облачной копии открой Настройки → Синхронизация.</p></section>`}
   <div class="kpis" style="margin-top:14px">
     <div class="k"><small>Сегодня</small><strong class="${cls(cd.res)}">${esc(smoney(cd.res))}</strong><small>${cd.ns} сесс. · вложено ${esc(money(cd.buy))}</small></div>
     <div class="k"><small>Эта неделя</small><strong class="${cls(cw.res)}">${esc(smoney(cw.res))}</strong><small>${cw.ns} сесс. · ROI ${esc(pct(cw.roi))}</small></div>
