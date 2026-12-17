@@ -60,6 +60,20 @@ h2 small{font:500 13px Manrope,sans-serif;color:var(--mute);letter-spacing:0}
 .empty{color:var(--mute);text-align:center;padding:22px 0}
 .scroll{overflow-x:auto}
 [hidden]{display:none!important}
+.hr .gear{width:40px;min-height:40px}
+.help details{border-top:1px solid var(--line)}.help details:first-of-type{border-top:0}
+.help summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 0;font:700 15px/1.3 var(--disp)}
+.help summary::-webkit-details-marker{display:none}
+.help summary i{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-style:normal;font-size:17px;background:rgba(52,211,153,.12)}
+.help summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}
+.help details[open] summary::after{transform:rotate(-135deg)}
+.help .hb{padding:0 0 14px 46px;font-size:15px;color:#d6e3dc}
+.help .hb p{margin:0 0 10px}.help .hb ul,.help .hb ol{margin:0 0 10px;padding-left:18px}.help .hb li{margin:4px 0}
+.help b{color:#fff}
+.ob{text-align:center;padding:6px 4px 0}
+.ob .oi{width:84px;height:84px;margin:6px auto 16px;border-radius:26px;display:grid;place-items:center;font-size:40px;background:linear-gradient(145deg,rgba(111,245,189,.25),rgba(18,120,79,.25));border:1px solid rgba(111,245,189,.3)}
+.ob h4{font:800 21px/1.25 var(--disp);margin:0 0 10px}.ob p{color:#cddbd4;margin:0 0 6px;font-size:15.5px}
+.dots{display:flex;gap:6px;justify-content:center;margin:18px 0 14px}.dots i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.2)}.dots i.on{width:20px;background:var(--win)}
 .goal{margin:12px 0 2px}.goal .gh{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:6px}.goal .gh b{white-space:nowrap}
 .gbar{height:10px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}.gbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#18a56c,var(--win))}
 .gbar.neg i{background:var(--loss)}.gbar.done i{background:linear-gradient(90deg,var(--gold),#ffd97a)}
@@ -151,7 +165,7 @@ header .wrap{position:relative;z-index:1}
 </style>
 <header>
   <div class="wrap">
-    <div class="hd"><div class="logo"><span class="mk"><svg viewBox="0 0 24 24" fill="#04160e"><path d="M12 2.5c1.6 2.9 7.5 6 7.5 10.2 0 3-3.1 4.5-5.4 2.9l1.2 4.9H8.7l1.2-4.9c-2.3 1.6-5.4.1-5.4-2.9C4.5 8.5 10.4 5.4 12 2.5z"/></svg></span><h1><b>Wallet</b>by Edy</h1></div><div class="hr"><div class="cur" id="curSw"><button data-c="USD">$</button><button data-c="RUB">₽</button></div><button class="gear" id="setBtn" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
+    <div class="hd"><div class="logo"><span class="mk"><svg viewBox="0 0 24 24" fill="#04160e"><path d="M12 2.5c1.6 2.9 7.5 6 7.5 10.2 0 3-3.1 4.5-5.4 2.9l1.2 4.9H8.7l1.2-4.9c-2.3 1.6-5.4.1-5.4-2.9C4.5 8.5 10.4 5.4 12 2.5z"/></svg></span><h1><b>Wallet</b>by Edy</h1></div><div class="hr"><div class="cur" id="curSw"><button data-c="USD">$</button><button data-c="RUB">₽</button></div><button class="gear" id="helpBtn" aria-label="Инструкция"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1M12 17.6v.01"/></svg></button><button class="gear" id="setBtn" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
     <div class="bl">Банкролл</div>
     <div class="bal" id="bal">—</div>
     <div class="delta" id="delta"></div>
@@ -348,6 +362,7 @@ try{view=localStorage.getItem(K+'_v')||'home'}catch(e){}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;try{localStorage.setItem(K+'_v',view)}catch(e){}render();scrollTo(0,0)};
 $('curSw').onclick=e=>{const b=e.target.closest('button');if(!b)return;S().view=b.dataset.c;save(true)};
 $('setBtn').onclick=()=>{view='settings';render();scrollTo(0,0)};
+$('helpBtn').onclick=()=>{view='help';render();scrollTo(0,0)};
 $('fab').onclick=()=>view==='wallet'?(wTab==='exp'?txSheet(null,'exp'):txSheet()):addChooser();
 
 function render(){
@@ -365,7 +380,7 @@ function render(){
      let d='M0 '+Y(pts[0]).toFixed(1);for(let i=1;i<pts.length;i++){const x0=X(i-1),x1=X(i),xm=(x0+x1)/2;d+=` C${xm.toFixed(1)} ${Y(pts[i-1]).toFixed(1)},${xm.toFixed(1)} ${Y(pts[i]).toFixed(1)},${x1.toFixed(1)} ${Y(pts[i]).toFixed(1)}`}
      const up=pts[pts.length-1]>=0,c=up?'#5ff0b2':'#ff8a96';sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
      sv.innerHTML=`<defs><linearGradient id="hsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${d} L${W} ${H} L0 ${H}Z" fill="url(#hsg)"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`}}
-  ({home:vHome,sessions:vSessions,stats:vStats,tour:vTour,wallet:vWallet,settings:vSettings})[view]();
+  ({home:vHome,sessions:vSessions,stats:vStats,tour:vTour,wallet:vWallet,settings:vSettings,help:vHelp})[view]();
 }
 
 function toast(msg,undo){
@@ -725,6 +740,43 @@ function shareSheet(spec,name){
 }
 function dlBlob(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 
+/* ================= help ================= */
+const HELP=[
+['🚀','Быстрый старт',`<ol><li>Открой приложение в <b>Safari</b> → «Поделиться» → <b>«На экран „Домой“»</b>. Дальше открывай только с иконки — у Safari и у иконки разная память.</li><li>Нажми зелёную <b>＋</b> внизу и запиши первую игру.</li><li>Включи облако: <b>⚙ → Облачная синхронизация</b> (см. раздел «Облако и бэкап»), чтобы данные не потерялись.</li></ol>`],
+['➕','Как записать игру',`<p>Кнопка <b>＋</b> открывает меню:</p><ul><li><b>Сел играть — таймер.</b> Вводишь бай-ин и лимит/турнир, идёт отсчёт времени. На карточке игры: <b>＋ Докупка</b>, <b>＋ Ещё игра</b> (второй стол/турнир в ту же сессию) и <b>Завершить</b>.</li><li><b>Записать сыгранную сессию</b> — если играл раньше. Дату можно выбрать любую, хоть месяц назад.</li><li><b>Записать турнир</b> — с названием, местом, участниками и призом.</li><li><b>Частые игры</b> — пилюли вверху формы («Daily $11 · $11»): одно нажатие заполняет тип, рум, валюту и бай-ин.</li></ul><p>Типы игр: Кэш, Турнир, Spin & Gold, Сит-н-гоу, <b>Доля</b> (купил долю в другом игроке), Другое. Переключатели <b>Онлайн / Офлайн</b> и <b>$ / ₽</b> есть в каждой записи.</p>`],
+['🎯','Результат: плюс, вывод, приз',`<ul><li><b>Плюс / минус</b> — пишешь чистый итог и выбираешь знак.</li><li><b>Вывел со стола</b> (кэш) — пишешь, сколько забрал, итог считается сам: вывел − вложил.</li><li><b>Выиграл приз</b> (турниры) — пишешь весь приз. Пусто или 0 = не попал в деньги, итог = минус бай-ин.</li><li><b>Билет (степ, сат)</b> — если выиграл не деньги, а билет. См. раздел «Билеты».</li></ul><p>Под суммой сразу видно «Твой итог» и ROI. Игру без результата можно сохранить — она будет в блоке <b>«Незакрытые игры»</b> на главной с кнопкой «Закрыть».</p>`],
+['🗂','Сессии из нескольких игр',`<p>Сессия — это одна посадка. Внутри может быть сколько угодно игр: кэш-стол, турниры, спины. В карточке сессии — общий итог, время и кнопка <b>«＋ Добавить игру в эту сессию»</b> (дата и рум подставятся сами).</p><p>Нажми на любую игру в списке, чтобы изменить или удалить её. После удаления на несколько секунд появляется <b>«Отменить»</b>.</p>`],
+['🤝','Доли и стейкинг',`<p><b>Продал долю в себе</b> (турниры): в форме блок «Продал долю» — процент и наценка (макап, например 1.1). Приложение считает, сколько тебе заплатили бэкеры и сколько им уходит с приза. В статистику идёт только твоя часть.</p><p><b>Купил долю в другом игроке</b>: тип игры <b>«Доля»</b> — сколько заплатил и сколько вернулось.</p>`],
+['🎟','Билеты и сателлиты',`<ol><li>Выиграл билет в степе/сателлите: результат → «Выиграл приз» → <b>«Билет»</b>, укажи стоимость и на какой турнир.</li><li>Билет попадает в <b>Касса → Билеты</b>. Он считается в итоге игры, но не в деньгах на счету.</li><li>Играешь основной турнир: <b>«Оплата бай-ина → Билетом»</b> (или выбери билет при «Сел играть»). Бай-ин подставится сам.</li></ol>`],
+['💵','Касса и банкролл',`<ul><li><b>Банкролл</b> = стартовый + пополнения − выводы + итог игр + бонусы ± правки − билеты на руках.</li><li><b>Пополнение / Вывод / Бонус</b> — кнопки в «Кассе». Вывод уменьшает банкролл, но не трогает статистику игры.</li><li><b>Указать баланс</b> — вписываешь, сколько реально на счету, приложение добавит «Правку баланса» на разницу.</li><li>Доллары и рубли считаются отдельно. Большая цифра в шапке — сумма в выбранной валюте по курсу из ⚙.</li><li><b>Чистая прибыль</b> — сколько ты реально заработал: выведено − внесено + на счету.</li></ul>`],
+['🧳','Расходы и поездки',`<p>Касса → <b>«Расходы»</b>: траты на серии (дорога, жильё, еда, чаевые). Они <b>не влияют на банкролл</b> — это отдельный учёт.</p><p>Укажи у расходов и офлайн-игр одну <b>«Серию / поездку»</b> (например «РПТ Сочи») — увидишь чистый итог поездки: игра − расходы.</p>`],
+['📊','Статистика',`<ul><li>Периоды: день, неделя, месяц, год, всё; стрелки листают назад/вперёд.</li><li>Фильтры: вид игры, онлайн/офлайн, рум.</li><li>Итог, ROI, сессии в плюс, доход в час, время, серии, лучшая/худшая игра, расходы.</li><li>График банкролла, столбики по дням, календарь месяца, таблицы по видам игр, лимитам, румам и дням недели.</li><li><b>Тильт-контроль</b>: результат по самочувствию, длине игры, после минуса/плюса и времени суток.</li></ul>`],
+['🏆','Кубки и достижения',`<p>Вкладка <b>«Кубки»</b>: полка кубков (победы в турнирах появляются сами, свои кубки — кнопкой <b>＋ Кубок</b>), финальные столы, топ-10 заносов, 12 достижений с прогрессом и вся турнирная статистика.</p>`],
+['🎯','Цели на месяц',`<p>На главной: <b>«Поставить цели»</b> — прибыль, часы, количество игр. Полоски прогресса и подсказка, сколько нужно в день. Выполненная цель становится золотой.</p>`],
+['🧠','Защита от тильта',`<p>⚙ → <b>«Защита от тильта»</b>: стоп-лосс на день, максимум часов за столом, пауза после N минусов подряд. Когда лимит сработал — предупреждение на главной, таймер подсвечивается, а при «Сел играть» приложение переспросит.</p><p>Отмечай <b>«Состояние»</b> после игры — так аналитика тильта станет точнее.</p>`],
+['📤','Карточки для сторис',`<ul><li><b>Итог периода</b>: Статистика → «Поделиться итогом» или «Поделиться» в карточке месяца на главной.</li><li><b>Занос</b>: открой выигрышную игру → «Поделиться заносом».</li><li>Формат сторис 9:16 или квадрат; <b>«Только %»</b> прячет суммы.</li></ul>`],
+['☁️','Облако и бэкап',`<ol><li>В Safari открой <b>github.com/settings/tokens/new?scopes=gist</b> (нужен аккаунт GitHub).</li><li>Expiration — <b>No expiration</b>, галочка <b>gist</b> уже стоит → <b>Generate token</b> → скопируй ключ.</li><li>⚙ → вставь в «Токен GitHub» → <b>Подключить</b>.</li></ol><p>Дальше всё сохраняется само; с двух устройств записи объединяются. Ключ никому не отправляй. Также есть <b>«Скачать бэкап»</b>, <b>«Загрузить бэкап»</b> и <b>CSV</b> для таблиц.</p>`],
+['❓','Частые вопросы',`<p><b>Вывел выигрыш — как убрать из банкролла?</b> Касса → «Вывод». Выигрыш останется в статистике.</p><p><b>Пополнил и не помню, на что потратил?</b> Если проиграл — запиши игру «Другое» в минус на эту сумму. Если не на покер — «Вывод».</p><p><b>Банкролл ушёл в большой минус?</b> Чаще всего операция записана не в той валюте ($ вместо ₽). Открой её и смени валюту.</p><p><b>Не вижу обновление?</b> Закрой приложение полностью (смахни вверх) и открой снова. Версия — внизу ⚙.</p><p><b>Можно дать другу?</b> Да, у каждого свои данные. Для облака ему нужен свой GitHub и свой токен.</p>`]];
+function vHelp(){
+  $('view').innerHTML=`<section class="card help"><h2>Инструкция <button class="sm" id="hBack">Назад</button></h2>
+    <p class="mute" style="margin:-4px 0 8px">Нажми на раздел, чтобы открыть. Всё, что умеет приложение.</p>
+    ${HELP.map(([i,t,b],k)=>`<details ${k===0?'open':''}><summary><i>${i}</i>${esc(t)}</summary><div class="hb">${b}</div></details>`).join('')}</section>
+    <section class="card"><button class="primary" id="hTour" style="width:100%">Показать приветствие ещё раз</button></section>`;
+  $('hBack').onclick=()=>{view='home';render();scrollTo(0,0)};$('hTour').onclick=()=>onboarding(true);
+}
+const OB=[['♠','Добро пожаловать','Здесь живёт вся твоя покерная статистика: кэш и турниры, онлайн и офлайн, доллары и рубли.'],
+['➕','Записывай игры','Зелёная ＋ внизу: «Сел играть» запускает таймер, или запиши уже сыгранную игру. Частые игры — одним нажатием.'],
+['📊','Смотри, где ты плюсуешь','Статистика по дням, румам, лимитам и самочувствию, цели на месяц, кубки, защита от тильта и карточки для сторис.'],
+['☁️','Не потеряй данные','Добавь приложение на экран «Домой» из Safari и включи облако в ⚙. Полная инструкция — по кнопке «?» в шапке.']];
+function onboarding(force){
+  const OK=K+'_ob';try{if(!force&&localStorage.getItem(OK))return}catch(e){}
+  let i=0;const draw=el=>{const[ic,t,p]=OB[i];el.querySelector('#obb').innerHTML=`<div class="ob"><div class="oi">${ic}</div><h4>${esc(t)}</h4><p>${esc(p)}</p></div><div class="dots">${OB.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>`;el.querySelector('#obn').textContent=i<OB.length-1?'Дальше':'Начать'};
+  const done=()=>{try{localStorage.setItem(OK,'1')}catch(e){}close()};
+  sheet('Как это работает',`<div id="obb"></div><div class="row"><button id="obs">Пропустить</button><button class="primary" id="obn">Дальше</button></div><button class="sm" id="obh" style="width:100%;margin-top:10px;background:transparent">Открыть полную инструкцию</button>`,el=>{
+    draw(el);el.querySelector('#obs').onclick=done;el.querySelector('#obn').onclick=()=>{if(i<OB.length-1){i++;draw(el)}else done()};
+    el.querySelector('#obh').onclick=()=>{done();view='help';render();scrollTo(0,0)}});
+}
+
 /* ================= views ================= */
 function sessionRow(s){
   const tr=isTour(s.type);
@@ -765,7 +817,7 @@ function vHome(){
   $('view').innerHTML=`${alertsHtml(tiltAlerts())}${liveCards()}
   ${openG.length?`<section class="card" style="border-color:rgba(242,193,78,.45)"><h2>Незакрытые игры <small>${openG.length}</small></h2><p class="hint" style="margin:-6px 0 6px">Результат не записан — они не попадают в статистику.</p>${openG.map(s=>`<div class="tk"><div><b>${esc(isPrize(s.type)?(s.tname||TYPES[s.type]):(s.lim||TYPES[s.type]))}</b><small class="mute" style="display:block">${esc(fmtD(parse(s.d)))} · ${esc(s.room||'')} · бай-ин ${esc(money(+s.buy||0,s.cur))}</small></div><button class="sm primary" data-close="${esc(s.id)}">Закрыть</button></div>`).join('')}</section>`:''}
   ${goalsCard(cm)}
-  ${D.sessions.length?'':`<section class="card"><h2>Добро пожаловать</h2><p style="margin:0">Нажми зелёную кнопку ＋ внизу: «Сел играть», чтобы запустить таймер, или запиши уже сыгранную сессию или турнир.</p><p class="hint">Данные хранятся на этом устройстве. Для облачной копии открой Настройки → Синхронизация.</p></section>`}
+  ${D.sessions.length?'':`<section class="card"><h2>Добро пожаловать</h2><p style="margin:0">Нажми зелёную кнопку ＋ внизу: «Сел играть», чтобы запустить таймер, или запиши уже сыгранную сессию или турнир.</p><button class="sm" id="wHelp" style="margin-top:10px">Как пользоваться приложением</button><p class="hint">Данные хранятся на этом устройстве. Для облачной копии открой Настройки → Синхронизация.</p></section>`}
   <div class="kpis" style="margin-top:14px">
     <div class="k"><small>Сегодня</small><strong class="${cls(cd.res)}">${esc(smoney(cd.res))}</strong><small>${cd.ns} сесс. · вложено ${esc(money(cd.buy))}</small></div>
     <div class="k"><small>Эта неделя</small><strong class="${cls(cw.res)}">${esc(smoney(cw.res))}</strong><small>${cw.ns} сесс. · ROI ${esc(pct(cw.roi))}</small></div>
@@ -778,6 +830,7 @@ function vHome(){
   bindLive($('view'));bindRows($('rl'));tick();
   $('view').querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>sessionSheet(b.dataset.close,null,true));
   $('setGoals').onclick=goalsSheet;
+  if($('wHelp'))$('wHelp').onclick=()=>{view='help';render();scrollTo(0,0)};
   if($('shM'))$('shM').onclick=()=>shareSheet(periodSpec(MON[t.getMonth()][0].toUpperCase()+MON[t.getMonth()].slice(1),cm),'month');
   $('toS').onclick=()=>{view='sessions';render();scrollTo(0,0)};
   lineChart($('ln'),all.list,+0);
@@ -1043,7 +1096,7 @@ function vSettings(){
     <p class="hint">Токен хранится только на этом устройстве и даёт доступ только к gist-ам.</p></section>
   <section class="card"><h2>Бэкап</h2><div class="row"><button id="bx">Скачать бэкап (.json)</button><button id="bi">Загрузить бэкап</button><button id="bc">Скачать CSV</button></div>
     <input type="file" id="bf" accept=".json,application/json" hidden><p class="hint" id="bmsg">Сохраняй бэкап раз в неделю в «Файлы» — на всякий случай.</p></section>
-  <p class="hint" style="text-align:center">Wallet by Edy · версия 9 (новый дизайн шапки)</p>
+  <p class="hint" style="text-align:center">Wallet by Edy · версия 10 (инструкция)</p>
   <section class="card"><h2>Опасная зона</h2><button class="danger" id="wipe">Удалить все данные на устройстве</button></section>`;
   $('gst').textContent=GS.tok?(GS.gist?'подключено':'токен сохранён'):'выключена';
   $('xs').onclick=()=>{const r=num($('xr').value);if(!(r>0))return $('xr').focus();st.rate=r;st.defCur=$('xdc').value;
@@ -1111,6 +1164,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* ================= start ================= */
 render();
+if(!D.sessions.length&&!D.tx.length)setTimeout(()=>onboarding(false),400);
 if(GS.tok)connectGist(false);else syncMsg(D.sessions.length?'Данные на этом устройстве':'');
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
