@@ -60,6 +60,12 @@ h2 small{font:500 13px Manrope,sans-serif;color:var(--mute);letter-spacing:0}
 .empty{color:var(--mute);text-align:center;padding:22px 0}
 .scroll{overflow-x:auto}
 [hidden]{display:none!important}
+.goal{margin:12px 0 2px}.goal .gh{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:6px}.goal .gh b{white-space:nowrap}
+.gbar{height:10px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}.gbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#18a56c,var(--win))}
+.gbar.neg i{background:var(--loss)}.gbar.done i{background:linear-gradient(90deg,var(--gold),#ffd97a)}
+.goal small{display:block;color:var(--mute);font-size:12.5px;margin-top:5px}
+.shimg{width:100%;border-radius:18px;display:block;margin:4px auto 12px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.shimg.story{max-width:260px}.shimg.square{max-width:340px}
 .favs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:-2px 0 2px;scrollbar-width:none}.favs::-webkit-scrollbar{display:none}
 .favs button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;font-size:13px;background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.3);color:var(--ink);white-space:nowrap}
 .favs small{display:block;font-size:12px;color:var(--mute);margin-bottom:6px;width:100%}
@@ -253,8 +259,8 @@ const TROPHY='<svg class="trophy" viewBox="0 0 24 24" fill="currentColor"><path 
 
 /* ================= data ================= */
 const K='pokerWallet_v2';
-const DEF=()=>({sessions:[],tx:[],trophies:[],settings:{start:{USD:0,RUB:0},rate:80,view:'USD',rooms:['ПокерОК'],roomsOff:['Казино','Домашняя игра'],defRoom:'ПокерОК',defRoomOff:'Казино',defFmt:'on',defType:'cash',defCur:'USD',tilt:{on:true,hours:3,stop:50,stopCur:'USD',streak:3}},updatedAt:0});
-function norm(o){const d=DEF();const r={...d,...o,settings:{...d.settings,...(o.settings||{}),start:{...d.settings.start,...((o.settings||{}).start||{})}}};r.sessions=(r.sessions||[]).map(x=>({...x,sid:x.sid||x.id,fmt:x.fmt||'on'}));r.tx=r.tx||[];r.trophies=r.trophies||[];if(!Array.isArray(r.settings.roomsOff))r.settings.roomsOff=d.settings.roomsOff;r.settings.tilt={...d.settings.tilt,...(r.settings.tilt||{})};r.del=r.del||{};r.settingsU=r.settingsU||0;return r}
+const DEF=()=>({sessions:[],tx:[],trophies:[],settings:{start:{USD:0,RUB:0},rate:80,view:'USD',rooms:['ПокерОК'],roomsOff:['Казино','Домашняя игра'],defRoom:'ПокерОК',defRoomOff:'Казино',defFmt:'on',defType:'cash',defCur:'USD',tilt:{on:true,hours:3,stop:50,stopCur:'USD',streak:3},goals:{profit:0,pcur:'USD',hours:0,games:0}},updatedAt:0});
+function norm(o){const d=DEF();const r={...d,...o,settings:{...d.settings,...(o.settings||{}),start:{...d.settings.start,...((o.settings||{}).start||{})}}};r.sessions=(r.sessions||[]).map(x=>({...x,sid:x.sid||x.id,fmt:x.fmt||'on'}));r.tx=r.tx||[];r.trophies=r.trophies||[];if(!Array.isArray(r.settings.roomsOff))r.settings.roomsOff=d.settings.roomsOff;r.settings.tilt={...d.settings.tilt,...(r.settings.tilt||{})};r.settings.goals={...d.settings.goals,...(r.settings.goals||{})};r.del=r.del||{};r.settingsU=r.settingsU||0;return r}
 let D=load();
 function load(){try{const o=JSON.parse(localStorage.getItem(K));if(o&&Array.isArray(o.sessions))return norm(o)}catch(e){}return DEF()}
 const LISTS=['sessions','tx','trophies'];
@@ -427,6 +433,7 @@ function sessionSheet(id,type0,finishing,ctx){
     <div class="full"><label for="sn">Заметка</label><textarea id="sn" maxlength="300" placeholder="Как шла игра, ключевые раздачи…">${esc(v.note||'')}</textarea></div>
     <p class="err full" id="serr" role="alert"></p>
     <div class="full row"><button type="submit" class="primary big">${finishing?'Завершить':'Сохранить'}</button>${s&&!finishing?'<button type="button" class="danger" id="sdel">Удалить</button>':''}</div>
+    ${s&&!finishing&&s.res>0?'<div class="full"><button type="button" class="accent" id="sshare" style="width:100%">Поделиться заносом</button></div>':''}
   </form>`,el=>{
     const f=el.querySelector('#sf'),q=x=>f.querySelector(x);
     const iB=q('#sb'),iX=q('#sx'),err=q('#serr');
@@ -459,6 +466,7 @@ function sessionSheet(id,type0,finishing,ctx){
     wireRoom(f,q('#sr'),q('#srl'));wireSegs(f,apply);f.oninput=()=>{err.textContent='';prev()};if(q('#stk'))q('#stk').onchange=()=>apply();apply();
     f.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{const F=favs()[+b.dataset.fav];if(!F)return;setSeg(f,'type',F.type);setSeg(f,'fmt',F.fmt);setSeg(f,'cur',F.cur);q('#sr').value=F.room||'';if(isTour(F.type))q('#stn').value=F.name;else q('#sl').value=F.name;iB.value=F.buy||'';apply('type');iX.focus()});
     if(q('#sdel'))q('#sdel').onclick=()=>{close();removeSession(s.id)};
+    if(q('#sshare'))q('#sshare').onclick=()=>shareSheet(winSpec(s),'zanos');
     const fail=(msg,inp)=>{err.textContent=msg;inp&&inp.focus()};
     f.onsubmit=e=>{e.preventDefault();
       const t=segVal(f,'type'),tr=isTour(t),pz=isPrize(t),cur=segVal(f,'cur'),m=segVal(f,'mode');
@@ -608,6 +616,93 @@ function tiltInsights(list){
   return out;
 }
 
+/* ================= goals ================= */
+function goalsCard(cm){
+  const G=S().goals||{},t=new Date(),dim=new Date(t.getFullYear(),t.getMonth()+1,0).getDate(),left=dim-t.getDate()+1,mon=MON[t.getMonth()];
+  if(!(G.profit>0||G.hours>0||G.games>0))return`<section class="card"><h2>Цели на ${esc(mon)}</h2><p class="mute" style="margin:0 0 12px">Поставь цель по прибыли, часам или количеству игр — прогресс будет здесь.</p><button class="primary" id="setGoals" style="width:100%">Поставить цели</button></section>`;
+  const prof=cm.list.reduce((a,x)=>a+convTo(x.res,x.cur,G.pcur||'USD'),0),hrs=cm.mins/60,games=cm.n;
+  const row=(lbl,val,tgt,fmt,rem)=>{const p=Math.max(0,Math.min(100,val/tgt*100)),done=val>=tgt;return`<div class="goal"><div class="gh"><span>${lbl}</span><b>${esc(fmt(val))} / ${esc(fmt(tgt))}</b></div><div class="gbar ${done?'done':val<0?'neg':''}"><i style="width:${val<0?100:p}%"></i></div><small>${done?'★ Цель выполнена':rem(tgt-val)}</small></div>`};
+  const fm=v=>money(Math.round(v*100)/100,G.pcur||'USD');
+  return`<section class="card"><h2>Цели на ${esc(mon)} <button class="sm" id="setGoals">Изменить</button></h2>
+    ${G.profit>0?row('Прибыль',prof,G.profit,fm,r=>`Осталось ${fm(r)} — это ${fm(r/left)} в день, ${left} ${plural(left,'день','дня','дней')} до конца месяца`):''}
+    ${G.hours>0?row('Часы за столом',hrs,G.hours,v=>Math.round(v*10)/10+' ч',r=>`Ещё ${Math.ceil(r)} ч — около ${Math.round(r/left*10)/10} ч в день`):''}
+    ${G.games>0?row('Игр сыграно',games,G.games,v=>String(Math.round(v)),r=>`Ещё ${Math.ceil(r)} ${plural(Math.ceil(r),'игра','игры','игр')}`):''}</section>`;
+}
+function goalsSheet(){
+  const G=S().goals;
+  sheet('Цели на месяц',`<form id="gf" class="grid2" autocomplete="off">
+    <div><label for="gp">Прибыль за месяц</label><input id="gp" inputmode="decimal" value="${esc(G.profit||'')}" placeholder="300"></div>
+    <div><label for="gc">Валюта</label><select id="gc"><option value="USD" ${G.pcur!=='RUB'?'selected':''}>$</option><option value="RUB" ${G.pcur==='RUB'?'selected':''}>₽</option></select></div>
+    <div><label for="gh">Часов за столом</label><input id="gh" inputmode="decimal" value="${esc(G.hours||'')}" placeholder="40"></div>
+    <div><label for="gg">Игр за месяц</label><input id="gg" inputmode="numeric" value="${esc(G.games||'')}" placeholder="60"></div>
+    <div class="full"><button class="primary big" type="submit" style="width:100%">Сохранить цели</button></div></form>
+    <p class="hint">Оставь поле пустым, если эта цель не нужна. Цели действуют каждый месяц, прогресс считается с 1-го числа.</p>`,el=>{
+    const f=el.querySelector('#gf');f.onsubmit=e=>{e.preventDefault();S().goals={profit:num(f.querySelector('#gp').value)||0,pcur:f.querySelector('#gc').value,hours:num(f.querySelector('#gh').value)||0,games:parseInt(f.querySelector('#gg').value)||0};close();save();toast('Цели сохранены')}});
+}
+
+/* ================= share card ================= */
+const APPURL='edabgaryan.github.io/poker-wallet';
+async function drawCard(spec,opt){
+  const W=1080,H=opt.fmt==='story'?1920:1080,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  try{await Promise.all(['800 120px Unbounded','700 60px Unbounded','600 40px Manrope','500 40px Manrope'].map(f=>document.fonts.load(f)))}catch(e){}
+  const U='Unbounded, Manrope, sans-serif',M='Manrope, sans-serif';
+  let g=x.createRadialGradient(0,0,50,0,0,H*1.1);g.addColorStop(0,'#18a56c');g.addColorStop(.35,'#0b4b33');g.addColorStop(.8,'#06150f');g.addColorStop(1,'#050c09');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.save();x.globalAlpha=.035;x.strokeStyle='#fff';x.lineWidth=3;for(let i=-H;i<W+H;i+=26){x.beginPath();x.moveTo(i,0);x.lineTo(i-H*.47,H);x.stroke()}x.restore();
+  const chip=(cx,cy,r,a)=>{x.save();x.globalAlpha=a;x.translate(cx,cy);x.rotate(-.3);let cg=x.createRadialGradient(-r*.3,-r*.35,r*.1,0,0,r);cg.addColorStop(0,'#ff6476');cg.addColorStop(1,'#a80f25');x.fillStyle=cg;x.beginPath();x.arc(0,0,r,0,7);x.fill();
+    x.strokeStyle='#fff';x.lineWidth=r*.2;x.setLineDash([r*.3,r*.48]);x.beginPath();x.arc(0,0,r*.9,0,7);x.stroke();x.setLineDash([]);x.fillStyle='#b3122a';x.beginPath();x.arc(0,0,r*.62,0,7);x.fill();
+    x.strokeStyle='rgba(255,255,255,.45)';x.lineWidth=r*.04;x.setLineDash([r*.08,r*.1]);x.beginPath();x.arc(0,0,r*.62,0,7);x.stroke();x.setLineDash([]);x.fillStyle='#fff';x.font=`800 ${r*.55}px ${U}`;x.textAlign='center';x.textBaseline='middle';x.fillText('E',0,r*.04);x.restore()};
+  chip(W-60,opt.fmt==='story'?330:250,230,.55);
+  chip(118,128,48,1);x.textAlign='left';x.textBaseline='alphabetic';
+  x.fillStyle='#fff';x.font=`800 50px ${U}`;x.fillText('Wallet',190,128);x.fillStyle='rgba(255,255,255,.7)';x.font=`600 30px ${M}`;x.fillText('by Edy',192,168);
+  const pad=80;let y=opt.fmt==='story'?470:330;
+  x.fillStyle='rgba(255,255,255,.72)';x.font=`600 40px ${M}`;x.fillText(spec.kicker,pad,y);y+=opt.fmt==='story'?150:125;
+  const big=opt.amounts?spec.bigAmt:spec.bigPct;const col=spec.pos?'#34d399':'#ff5c6c';
+  let fs=opt.fmt==='story'?150:128;x.font=`800 ${fs}px ${U}`;while(x.measureText(big).width>W-pad*2&&fs>60){fs-=6;x.font=`800 ${fs}px ${U}`}
+  x.fillStyle=col;x.fillText(big,pad,y);y+=70;
+  const sub=opt.amounts?spec.sub:(spec.subPct||spec.sub);
+  if(sub){x.fillStyle='#eef5f1';x.font=`700 44px ${U}`;let t=sub;while(x.measureText(t).width>W-pad*2&&t.length>4)t=t.slice(0,-2);if(t!==sub)t=t.slice(0,-1)+'…';x.fillText(t,pad,y);y+=40}
+  y+=40;
+  const st=spec.stats.filter(s=>opt.amounts||(!s.money&&s.l!=='ROI')),cw=(W-pad*2-30)/2,ch=150;
+  st.slice(0,opt.fmt==='story'?6:4).forEach((s,i)=>{const cx=pad+(i%2)*(cw+30),cy=y+Math.floor(i/2)*(ch+24);x.fillStyle='rgba(0,0,0,.32)';x.beginPath();x.roundRect(cx,cy,cw,ch,28);x.fill();x.strokeStyle='rgba(255,255,255,.09)';x.lineWidth=2;x.stroke();
+    x.fillStyle='rgba(255,255,255,.65)';x.font=`600 30px ${M}`;x.fillText(s.l,cx+30,cy+52);x.fillStyle=s.c||'#fff';let f2=54;x.font=`700 ${f2}px ${U}`;while(x.measureText(s.v).width>cw-60&&f2>28){f2-=4;x.font=`700 ${f2}px ${U}`}x.fillText(s.v,cx+30,cy+118)});
+  y+=Math.ceil(Math.min(st.length,opt.fmt==='story'?6:4)/2)*(ch+24)+20;
+  if(spec.curve&&spec.curve.length>2&&opt.fmt==='story'){const ch2=330,x0=pad,x1=W-pad,y0=y+20,y1=y0+ch2,pts=spec.curve,mn=Math.min(0,...pts),mx=Math.max(0,...pts),rg=mx-mn||1;
+    x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.roundRect(x0-20,y0-20,x1-x0+40,ch2+40,28);x.fill();
+    const X=i=>x0+i*(x1-x0)/(pts.length-1),Y=v=>y0+(mx-v)/rg*ch2;
+    x.strokeStyle='rgba(255,255,255,.18)';x.setLineDash([10,10]);x.lineWidth=2;x.beginPath();x.moveTo(x0,Y(0));x.lineTo(x1,Y(0));x.stroke();x.setLineDash([]);
+    x.beginPath();pts.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.lineTo(X(pts.length-1),Y(0));x.lineTo(X(0),Y(0));x.closePath();x.fillStyle=spec.pos?'rgba(52,211,153,.16)':'rgba(255,92,108,.16)';x.fill();
+    x.beginPath();pts.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.strokeStyle=col;x.lineWidth=7;x.lineJoin='round';x.stroke();
+    x.fillStyle=col;x.beginPath();x.arc(X(pts.length-1),Y(pts[pts.length-1]),12,0,7);x.fill()}
+  if(spec.trophy&&opt.fmt==='story'){x.textAlign='center';x.font=`300px ${M}`;x.fillText('🏆',W/2,Math.min(H-260,y+(H-180-y)/2+110))}
+  x.fillStyle='rgba(255,255,255,.55)';x.font=`600 30px ${M}`;x.textAlign='center';x.fillText('Учёт банкролла · '+APPURL,W/2,H-70);
+  return c;
+}
+function periodSpec(label,c,bonus){
+  const cur=VC(),pos=c.res>=0;let acc=0;const curve=[0,...c.list.map(s=>acc+=conv(s.res,s.cur))];
+  return{kicker:'Итог: '+label,bigAmt:smoney(Math.round(c.res)),bigPct:c.roi==null?'—':pct(c.roi).replace('.0%','%'),pos,sub:c.roi!=null?'ROI '+pct(c.roi):'',subPct:'ROI за период',
+    stats:[{l:'Игр',v:String(c.done)},{l:'Сессий в плюс',v:c.wr==null?'—':Math.round(c.wr)+'%'},{l:'Вложено',v:money(Math.round(c.buy)),money:1},{l:'Время',v:c.mins?Math.round(c.mins/60)+' ч':'—'},{l:'В час',v:c.hourly==null?'—':smoney(Math.round(c.hourly)),money:1,c:c.hourly>=0?'#34d399':'#ff5c6c'},{l:'Лучшая игра',v:c.best==null?'—':smoney(Math.round(c.best)),money:1,c:'#34d399'},{l:'ROI',v:c.roi==null?'—':pct(c.roi)}],curve};
+}
+function winSpec(s){
+  const tr=isTour(s.type),roi=+s.buy?s.res/+s.buy*100:null,pz=(s.prizeFull??(s.res+(+s.buy||0)));
+  return{kicker:(s.place===1?'🏆 Победа · ':'Занос · ')+fmtD(parse(s.d)),bigAmt:smoney(s.res,s.cur),bigPct:roi==null?'+'+fmtIn(s.res,s.cur):pct(roi).replace('.0%','%'),pos:s.res>=0,
+    sub:(isPrize(s.type)?(s.tname||TYPES[s.type]):(s.lim||TYPES[s.type])),trophy:s.place===1,
+    stats:[...(tr&&s.place?[{l:'Место',v:s.place+(s.field?' / '+s.field:'')}]:[]),{l:'Бай-ин',v:money(+(s.buyFull??s.buy)||0,s.cur),money:1},...(tr?[{l:'Приз',v:money(pz,s.cur),money:1,c:'#34d399'}]:[]),...(roi!=null?[{l:'ROI',v:pct(roi)}]:[]),{l:'Где',v:s.room||(s.fmt==='off'?'Офлайн':'Онлайн')}],curve:null};
+}
+function shareSheet(spec,name){
+  const opt={fmt:'story',amounts:true};
+  sheet('Поделиться',`<div class="seg" data-g="sfmt"><button type="button" data-val="story" aria-pressed="true">Сторис 9:16</button><button type="button" data-val="square" aria-pressed="false">Квадрат</button></div>
+    <div class="seg" data-g="samt" style="margin-top:8px"><button type="button" data-val="1" aria-pressed="true">С суммами</button><button type="button" data-val="0" aria-pressed="false">Только %</button></div>
+    <img class="shimg story" id="shi" alt="Карточка результата"><div class="row"><button class="primary big" id="shs">Поделиться</button><button id="shd">Сохранить</button></div><p class="hint" id="shm">В меню «Поделиться» можно выбрать Telegram, Instagram или «Сохранить изображение».</p>`,async el=>{
+    let canvas=null,blob=null;
+    const upd=async()=>{opt.fmt=segVal(el,'sfmt');opt.amounts=segVal(el,'samt')==='1';canvas=await drawCard(spec,opt);const img=el.querySelector('#shi');img.className='shimg '+opt.fmt;img.src=canvas.toDataURL('image/png');blob=await new Promise(r=>canvas.toBlob(r,'image/png'))};
+    wireSegs(el,upd);await upd();
+    const fn=(name||'wallet-by-edy')+'.png';
+    el.querySelector('#shs').onclick=async()=>{try{const file=new File([blob],fn,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:'Мой результат · '+APPURL})}else{dlBlob(blob,fn);el.querySelector('#shm').textContent='Поделиться напрямую здесь нельзя — картинка скачана.'}}catch(e){if(e&&e.name!=='AbortError')dlBlob(blob,fn)}};
+    el.querySelector('#shd').onclick=()=>dlBlob(blob,fn);
+  });
+}
+function dlBlob(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+
 /* ================= views ================= */
 function sessionRow(s){
   const tr=isTour(s.type);
@@ -647,11 +742,12 @@ function vHome(){
   const openG=D.sessions.filter(s=>s.res==null&&!s.live).sort((a,b)=>a.d.localeCompare(b.d));
   $('view').innerHTML=`${alertsHtml(tiltAlerts())}${liveCards()}
   ${openG.length?`<section class="card" style="border-color:rgba(242,193,78,.45)"><h2>Незакрытые игры <small>${openG.length}</small></h2><p class="hint" style="margin:-6px 0 6px">Результат не записан — они не попадают в статистику.</p>${openG.map(s=>`<div class="tk"><div><b>${esc(isPrize(s.type)?(s.tname||TYPES[s.type]):(s.lim||TYPES[s.type]))}</b><small class="mute" style="display:block">${esc(fmtD(parse(s.d)))} · ${esc(s.room||'')} · бай-ин ${esc(money(+s.buy||0,s.cur))}</small></div><button class="sm primary" data-close="${esc(s.id)}">Закрыть</button></div>`).join('')}</section>`:''}
+  ${goalsCard(cm)}
   ${D.sessions.length?'':`<section class="card"><h2>Добро пожаловать</h2><p style="margin:0">Нажми красную кнопку ＋ внизу: «Сел играть», чтобы запустить таймер, или запиши уже сыгранную сессию или турнир.</p><p class="hint">Данные хранятся на этом устройстве. Для облачной копии открой Настройки → Синхронизация.</p></section>`}
   <div class="kpis" style="margin-top:14px">
     <div class="k"><small>Сегодня</small><strong class="${cls(cd.res)}">${esc(smoney(cd.res))}</strong><small>${cd.ns} сесс. · вложено ${esc(money(cd.buy))}</small></div>
     <div class="k"><small>Эта неделя</small><strong class="${cls(cw.res)}">${esc(smoney(cw.res))}</strong><small>${cw.ns} сесс. · ROI ${esc(pct(cw.roi))}</small></div>
-    <div class="k"><small>${esc(MON[t.getMonth()][0].toUpperCase()+MON[t.getMonth()].slice(1))}</small><strong class="${cls(cm.res)}">${esc(smoney(cm.res))}</strong><small>${cm.ns} сесс. · ROI ${esc(pct(cm.roi))}</small></div>
+    <div class="k"><small>${esc(MON[t.getMonth()][0].toUpperCase()+MON[t.getMonth()].slice(1))}</small><strong class="${cls(cm.res)}">${esc(smoney(cm.res))}</strong><small>${cm.ns} сесс. · ROI ${esc(pct(cm.roi))}</small>${cm.done?'<button class="sm" id="shM" style="margin-top:8px">Поделиться</button>':''}</div>
     <div class="k"><small>В час</small><strong class="${cls(all.hourly)}">${all.hourly==null?'—':esc(smoney(all.hourly))}</strong><small>за всё время</small></div>
     <div class="k"><small>Серия</small><strong>${all.cw?'<span class="win">'+all.cw+' в плюс</span>':all.cl?'<span class="loss">'+all.cl+' в минус</span>':'—'}</strong><small>рекорд: ${all.mw} подряд</small></div>
   </div>
@@ -659,6 +755,8 @@ function vHome(){
   <h2 style="margin:22px 2px 0">Последние сессии <button class="sm" id="toS">Все</button></h2><div id="rl">${recent.length?recent.map(sessionCard).join(''):'<div class="card empty">Пока пусто</div>'}</div>`;
   bindLive($('view'));bindRows($('rl'));tick();
   $('view').querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>sessionSheet(b.dataset.close,null,true));
+  $('setGoals').onclick=goalsSheet;
+  if($('shM'))$('shM').onclick=()=>shareSheet(periodSpec(MON[t.getMonth()][0].toUpperCase()+MON[t.getMonth()].slice(1),cm),'month');
   $('toS').onclick=()=>{view='sessions';render();scrollTo(0,0)};
   lineChart($('ln'),all.list,+0);
 }
@@ -713,6 +811,8 @@ function vStats(){
   <section class="card"><h2>По лимитам и турнирам</h2><div class="scroll"><table id="bylim"></table></div></section>
   <section class="card"><h2>По дням недели</h2><div id="bywd"></div></section>
   <section class="card"><h2>Тильт-контроль</h2><ul class="ins" id="tins"></ul><h2 style="margin-top:16px">По самочувствию</h2><div id="bymood"></div><h2 style="margin-top:16px">По длине игры</h2><div id="bylen"></div></section>`;
+  $('view').insertAdjacentHTML('beforeend',`<section class="card"><button class="accent big" id="shP" style="width:100%">Поделиться итогом: ${esc(r.label.toLowerCase())}</button></section>`);
+  $('shP').onclick=()=>shareSheet(periodSpec(r.label,c),'itog');
   $('pk').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.kind=b.dataset.k;P.anchor=new Date();render()};
   if($('pp')){$('pp').onclick=()=>shiftP(-1);$('pn').onclick=()=>shiftP(1)}
   $('pt').onchange=e=>{P.type=e.target.value;render()};$('pf').onchange=e=>{P.fmt=e.target.value;render()};$('pr').onchange=e=>{P.room=e.target.value;render()};
@@ -921,7 +1021,7 @@ function vSettings(){
     <p class="hint">Токен хранится только на этом устройстве и даёт доступ только к gist-ам.</p></section>
   <section class="card"><h2>Бэкап</h2><div class="row"><button id="bx">Скачать бэкап (.json)</button><button id="bi">Загрузить бэкап</button><button id="bc">Скачать CSV</button></div>
     <input type="file" id="bf" accept=".json,application/json" hidden><p class="hint" id="bmsg">Сохраняй бэкап раз в неделю в «Файлы» — на всякий случай.</p></section>
-  <p class="hint" style="text-align:center">Wallet by Edy · версия 7 (доли, билеты, синхронизация)</p>
+  <p class="hint" style="text-align:center">Wallet by Edy · версия 8 (цели, карточки результата)</p>
   <section class="card"><h2>Опасная зона</h2><button class="danger" id="wipe">Удалить все данные на устройстве</button></section>`;
   $('gst').textContent=GS.tok?(GS.gist?'подключено':'токен сохранён'):'выключена';
   $('xs').onclick=()=>{const r=num($('xr').value);if(!(r>0))return $('xr').focus();st.rate=r;st.defCur=$('xdc').value;
