@@ -1164,7 +1164,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* ================= start ================= */
 render();
-if(!D.sessions.length&&!D.tx.length)setTimeout(()=>onboarding(false),400);
+if(!D.sessions.length&&!D.tx.length&&!GS.tok)setTimeout(()=>onboarding(false),400);
 if(GS.tok)connectGist(false);else syncMsg(D.sessions.length?'Данные на этом устройстве':'');
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
