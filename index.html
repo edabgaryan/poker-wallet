@@ -60,6 +60,14 @@ h2 small{font:500 13px Manrope,sans-serif;color:var(--mute);letter-spacing:0}
 .empty{color:var(--mute);text-align:center;padding:22px 0}
 .scroll{overflow-x:auto}
 [hidden]{display:none!important}
+.favs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:-2px 0 2px;scrollbar-width:none}.favs::-webkit-scrollbar{display:none}
+.favs button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;font-size:13px;background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.3);color:var(--ink);white-space:nowrap}
+.favs small{display:block;font-size:12px;color:var(--mute);margin-bottom:6px;width:100%}
+.sub2{border:1px dashed var(--line);border-radius:16px;padding:12px}
+.sub2>label:first-child{margin-bottom:8px}
+.bd{font-size:13px;color:var(--mute);margin-top:6px;line-height:1.5}
+.tk{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.tk:first-of-type{border-top:0}
+.tk b:last-child{white-space:nowrap;color:var(--gold)}
 .alert{border-radius:20px;padding:14px 16px;margin:14px 0;border:1px solid rgba(255,92,108,.45);background:linear-gradient(135deg,rgba(255,92,108,.2),rgba(255,92,108,.05));display:flex;gap:12px;align-items:flex-start}
 .alert.warn{border-color:rgba(242,193,78,.45);background:linear-gradient(135deg,rgba(242,193,78,.18),rgba(242,193,78,.04))}
 .alert svg{flex:none;width:26px;height:26px;color:var(--loss)}.alert.warn svg{color:var(--gold)}
@@ -236,7 +244,8 @@ const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const WDL=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
 const fmtD=d=>d.getDate()+' '+MONG[d.getMonth()];
 const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
-const TYPES={cash:'Кэш',mtt:'Турнир',spin:'Spin & Gold',sng:'Сит-н-гоу',other:'Другое'};
+const TYPES={cash:'Кэш',mtt:'Турнир',spin:'Spin & Gold',sng:'Сит-н-гоу',stake:'Доля',other:'Другое'};
+const isPrize=t=>isTour(t)||t==='stake';
 const isTour=t=>t==='mtt'||t==='spin'||t==='sng';
 const MOOD=['','1 · тильт','2 · так себе','3 · норм','4 · хорошо','5 · в потоке'];
 const SYM={USD:'$',RUB:'₽'};
@@ -245,10 +254,31 @@ const TROPHY='<svg class="trophy" viewBox="0 0 24 24" fill="currentColor"><path 
 /* ================= data ================= */
 const K='pokerWallet_v2';
 const DEF=()=>({sessions:[],tx:[],trophies:[],settings:{start:{USD:0,RUB:0},rate:80,view:'USD',rooms:['ПокерОК'],roomsOff:['Казино','Домашняя игра'],defRoom:'ПокерОК',defRoomOff:'Казино',defFmt:'on',defType:'cash',defCur:'USD',tilt:{on:true,hours:3,stop:50,stopCur:'USD',streak:3}},updatedAt:0});
-function norm(o){const d=DEF();const r={...d,...o,settings:{...d.settings,...(o.settings||{}),start:{...d.settings.start,...((o.settings||{}).start||{})}}};r.sessions=(r.sessions||[]).map(x=>({...x,sid:x.sid||x.id,fmt:x.fmt||'on'}));r.tx=r.tx||[];r.trophies=r.trophies||[];if(!Array.isArray(r.settings.roomsOff))r.settings.roomsOff=d.settings.roomsOff;r.settings.tilt={...d.settings.tilt,...(r.settings.tilt||{})};return r}
+function norm(o){const d=DEF();const r={...d,...o,settings:{...d.settings,...(o.settings||{}),start:{...d.settings.start,...((o.settings||{}).start||{})}}};r.sessions=(r.sessions||[]).map(x=>({...x,sid:x.sid||x.id,fmt:x.fmt||'on'}));r.tx=r.tx||[];r.trophies=r.trophies||[];if(!Array.isArray(r.settings.roomsOff))r.settings.roomsOff=d.settings.roomsOff;r.settings.tilt={...d.settings.tilt,...(r.settings.tilt||{})};r.del=r.del||{};r.settingsU=r.settingsU||0;return r}
 let D=load();
 function load(){try{const o=JSON.parse(localStorage.getItem(K));if(o&&Array.isArray(o.sessions))return norm(o)}catch(e){}return DEF()}
-function save(silent){D.updatedAt=Date.now();try{localStorage.setItem(K,JSON.stringify(D))}catch(e){toast('Не удалось сохранить на устройстве')}if(!silent)schedulePush();render()}
+const LISTS=['sessions','tx','trophies'];
+let SNAP=null;
+const itemJ=x=>{const{u,...r}=x;return JSON.stringify(r)};
+function snapNow(){SNAP={set:JSON.stringify(D.settings),m:new Map()};LISTS.forEach(L=>(D[L]||[]).forEach(x=>SNAP.m.set(x.id,itemJ(x))))}
+snapNow();
+function stamp(){
+  const now=Date.now();if(!SNAP)snapNow();D.del=D.del||{};const seen=new Set();
+  LISTS.forEach(L=>(D[L]||[]).forEach(x=>{seen.add(x.id);if(SNAP.m.get(x.id)!==itemJ(x))x.u=now}));
+  for(const id of SNAP.m.keys())if(!seen.has(id))D.del[id]=now;
+  if(JSON.stringify(D.settings)!==SNAP.set)D.settingsU=now;
+  snapNow();
+}
+function merge(a,b){
+  const del={...(a.del||{})};for(const[k,v]of Object.entries(b.del||{}))del[k]=Math.max(del[k]||0,v);
+  const out={...a,del};
+  LISTS.forEach(L=>{const m=new Map();[...(b[L]||[]),...(a[L]||[])].forEach(x=>{const y=m.get(x.id);if(!y||(x.u||0)>=(y.u||0))m.set(x.id,x)});
+    out[L]=[...m.values()].filter(x=>!(del[x.id]&&del[x.id]>=(x.u||0))).sort((x,y)=>x.t-y.t)});
+  if((b.settingsU||0)>(a.settingsU||0)){out.settings=b.settings;out.settingsU=b.settingsU}
+  out.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0);
+  return norm(out);
+}
+function save(silent){stamp();D.updatedAt=Date.now();try{localStorage.setItem(K,JSON.stringify(D))}catch(e){toast('Не удалось сохранить на устройстве')}if(!silent)schedulePush();render()}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 const S=()=>D.settings;
@@ -285,9 +315,12 @@ function wallet(){
   const w={USD:mk('USD'),RUB:mk('RUB')};
   D.tx.forEach(t=>{const c=w[t.cur]||w.USD;c[t.kind]=(c[t.kind]||0)+(+t.amt||0)});
   D.sessions.forEach(s=>{if(s.res!=null)(w[s.cur]||w.USD).game+=s.res});
-  for(const c of Object.values(w))c.bal=Math.round((c.start+c.dep-c.wd+c.bonus+c.adj+c.game)*100)/100;
+  for(const c of Object.values(w))c.tk=0;tickets().filter(t=>!t.usedBy).forEach(t=>(w[t.cur]||w.USD).tk+=t.val);
+  for(const c of Object.values(w))c.bal=Math.round((c.start+c.dep-c.wd+c.bonus+c.adj+c.game-c.tk)*100)/100;
   return w;
 }
+function tickets(){const used={};D.sessions.forEach(s=>{if(s.tkUsed)used[s.tkUsed]=s.id});
+  return D.sessions.filter(s=>s.tkWon&&s.res!=null).map(s=>({id:s.id,name:s.tkWon.name||'Билет',val:+s.tkWon.val||0,cur:s.cur,d:s.d,from:s.tname||TYPES[s.type],usedBy:used[s.id]||null}))}
 const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<10||h>=20)?b:c};
 function groups(arr){const m=new Map();arr.forEach(s=>{const k=s.sid||s.id;if(!m.has(k))m.set(k,[]);m.get(k).push(s)});
   return[...m.entries()].map(([k,g])=>{g.sort((a,b)=>a.t-b.t);return{sid:k,games:g,d:g[0].d,t:Math.max(...g.map(x=>x.t))}}).sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t)}
@@ -337,6 +370,10 @@ const tnameList=()=>[...new Set(D.sessions.map(s=>s.tname).filter(Boolean))].sli
 function segVal(root,g){const b=root.querySelector(`[data-g="${g}"] [aria-pressed="true"]`);return b&&b.dataset.val}
 function wireSegs(root,onChange){root.querySelectorAll('.seg[data-g]').forEach(sg=>sg.onclick=e=>{const b=e.target.closest('button');if(!b)return;sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));onChange&&onChange(sg.dataset.g,b.dataset.val)})}
 
+function favs(){const m=new Map();D.sessions.forEach(s=>{if(s.type==='stake')return;const nm=isTour(s.type)?s.tname:s.lim;const b=+(s.buyFull??s.buy)||0;const k=[s.type,s.fmt||'on',s.cur,s.room,nm,b].join('|');const e=m.get(k)||{n:0,t:0,type:s.type,fmt:s.fmt||'on',cur:s.cur,room:s.room,name:nm||'',buy:b};e.n++;e.t=Math.max(e.t,s.t);m.set(k,e)});
+  return[...m.values()].sort((a,b)=>b.n-a.n||b.t-a.t).slice(0,8)}
+const favHtml=()=>{const F=favs();return F.length?`<div class="full"><div class="favs"><small>Частые игры — нажми, чтобы заполнить</small>${F.map((x,i)=>`<button type="button" data-fav="${i}">${esc(x.name||TYPES[x.type])} · ${esc(money(x.buy,x.cur))}</button>`).join('')}</div></div>`:''};
+function setSeg(f,g,v){const b=f.querySelector(`[data-g="${g}"] [data-val="${v}"]`);if(b&&b.getAttribute('aria-pressed')!=='true')b.click()}
 function addChooser(ctx){
   sheet(ctx?'Ещё игра в эту сессию':'Что добавить?',`<div style="display:grid;gap:10px">
     <button class="accent" data-a="live">${ctx?'Сел за ещё один стол / турнир — таймер':'Сел играть — запустить таймер'}</button>
@@ -353,27 +390,34 @@ function sessionSheet(id,type0,finishing,ctx){
   const f0=ctx?ctx.fmt:(S().defFmt||'on');
   const v=s?{...s,fmt:s.fmt||'on'}:{trip:ctx&&ctx.trip||'',d:ctx?ctx.d:ymd(now),type:type0||S().defType,cur:ctx?ctx.cur:S().defCur,fmt:f0,room:ctx?ctx.room:defRoom(f0),lim:'',buy:'',res:null,st:'',en:'',hands:'',mood:'',note:'',tname:'',place:'',field:''};
   if(finishing&&s&&s.live){v.st=hm(new Date(s.live));v.en=hm(now)}
-  const tr0=isTour(v.type);
-  let mode0=tr0?'co':'pm',sign0=v.res!=null&&v.res<0?-1:1,x0='';
-  if(v.res!=null){if(tr0){x0=Math.round(((+v.buy||0)+v.res)*100)/100}else x0=Math.abs(v.res)}
-  const title=finishing?'Завершить игру':s?'Изменить запись':ctx?(tr0?'Турнир в эту сессию':'Игра в эту сессию'):tr0?'Новый турнир':'Новая сессия';
+  const pz0=isPrize(v.type),B0=v.buyFull??v.buy;
+  let mode0=v.rm||(pz0?'co':'pm'),sign0=v.res!=null&&v.res<0?-1:1,x0='';
+  if(v.res!=null){if(mode0==='co')x0=v.tkWon?v.tkWon.val:(v.prizeFull??Math.round(((+v.buy||0)+v.res)*100)/100);else x0=Math.abs(v.res)}
+  const tks=tickets().filter(t=>!t.usedBy||t.usedBy===(s&&s.id));
+  const title=finishing?'Завершить игру':s?'Изменить запись':ctx?(isTour(v.type)?'Турнир в эту сессию':'Игра в эту сессию'):isTour(v.type)?'Новый турнир':'Новая сессия';
   sheet(title,`<form id="sf" class="grid2" autocomplete="off" novalidate>
+    ${s?'':favHtml()}
     <div class="full">${typeSeg(v.type)}</div>
     <div>${fmtSeg(v.fmt)}</div>
     <div>${curSeg(v.cur).replace('$ доллары','$').replace('₽ рубли','₽')}</div>
     <div><label for="sd">Дата</label><input id="sd" type="date" value="${esc(v.d)}"></div>
     <div><label for="sr">Рум / место</label><input id="sr" list="srl" value="${esc(v.room||'')}" placeholder="ПокерОК"><datalist id="srl">${roomOpts(v.fmt)}</datalist></div>
     <div class="full offonly"><label for="strip">Серия / поездка (необязательно)</label><input id="strip" list="stripl" value="${esc(v.trip||'')}" placeholder="РПТ Сочи, декабрь"><datalist id="stripl">${tripList().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
-    <div class="full tonly"><label for="stn">Название турнира</label><input id="stn" list="tnl" value="${esc(v.tname||'')}" placeholder="Bounty Hunters $5.50"><datalist id="tnl">${tnameList().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+    <div class="full ponly"><label for="stn"><span class="tonly">Название турнира</span><span class="sonly">Чья доля (игрок, турнир)</span></label><input id="stn" list="tnl" value="${esc(v.tname||'')}" placeholder="Bounty Hunters $5.50"><datalist id="tnl">${tnameList().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
     <div class="full conly"><label for="sl">Лимит</label><input id="sl" list="limL" value="${esc(v.lim||'')}" placeholder="NL10, NL25…"><datalist id="limL">${limList().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
-    <div class="full"><label for="sb"><span class="conly">Вложил (бай-ин + докупки)</span><span class="tonly">Бай-ин (+ ребаи)</span></label><input id="sb" inputmode="decimal" value="${esc(v.buy)}" placeholder="10"></div>
+    ${tks.length?`<div class="full tonly"><label>Оплата бай-ина</label><div class="seg" data-g="pay"><button type="button" data-val="cash" aria-pressed="${!v.tkUsed}">Деньгами</button><button type="button" data-val="tk" aria-pressed="${!!v.tkUsed}">Билетом</button></div>
+      <select id="stk" style="margin-top:8px">${tks.map(t=>`<option value="${esc(t.id)}" ${v.tkUsed===t.id?'selected':''}>${esc(t.name)} · ${esc(money(t.val,t.cur))} (из ${esc(t.from)})</option>`).join('')}</select></div>`:''}
+    <div class="full"><label for="sb"><span class="conly">Вложил (бай-ин + докупки)</span><span class="tonly">Бай-ин (+ ребаи)</span><span class="sonly">Сколько заплатил за долю</span></label><input id="sb" inputmode="decimal" value="${esc(B0)}" placeholder="10"></div>
     <div class="tonly"><label for="spl">Моё место</label><input id="spl" inputmode="numeric" value="${esc(v.place||'')}" placeholder="3"></div>
     <div class="tonly"><label for="sfd">Участников</label><input id="sfd" inputmode="numeric" value="${esc(v.field||'')}" placeholder="250"></div>
+    <div class="full tonly sub2"><label>Продал долю в себе (необязательно)</label><div class="grid2"><div><label for="ssp">Продал, %</label><input id="ssp" inputmode="decimal" value="${esc(v.sold?v.sold.pct:'')}" placeholder="0"></div><div><label for="smu">Наценка (макап)</label><input id="smu" inputmode="decimal" value="${esc(v.sold?v.sold.mu:'')}" placeholder="1.0"></div></div><div class="bd" id="sbd"></div></div>
     <div class="full resbox">
       <label>Результат</label>
-      <div class="seg" data-g="mode"><button type="button" data-val="pm" aria-pressed="${mode0==='pm'}">Плюс / минус</button><button type="button" data-val="co" aria-pressed="${mode0==='co'}"><span class="conly">Вывел со стола</span><span class="tonly">Выиграл приз</span></button></div>
+      <div class="seg" data-g="mode"><button type="button" data-val="pm" aria-pressed="${mode0==='pm'}">Плюс / минус</button><button type="button" data-val="co" aria-pressed="${mode0==='co'}"><span class="conly">Вывел со стола</span><span class="tonly">Выиграл приз</span><span class="sonly">Сколько вернулось</span></button></div>
       <div class="seg pmrow" data-g="sign" style="margin-top:8px"><button type="button" class="p" data-val="1" aria-pressed="${sign0>0}">＋ Плюс</button><button type="button" class="m" data-val="-1" aria-pressed="${sign0<0}">− Минус</button></div>
+      <div class="seg tonly corow" data-g="pk" style="margin-top:8px"><button type="button" data-val="money" aria-pressed="${!v.tkWon}">Деньги</button><button type="button" data-val="ticket" aria-pressed="${!!v.tkWon}">Билет (степ, сат)</button></div>
       <label for="sx" id="sxl" style="margin-top:10px"></label><input id="sx" inputmode="decimal" value="${esc(x0)}">
+      <div class="tkrow"><label for="stw" style="margin-top:10px">На какой турнир билет</label><input id="stw" value="${esc(v.tkWon?v.tkWon.name:'')}" placeholder="Main Event $215"></div>
       <div id="sprev" class="prev"></div>
     </div>
     <div><label for="sst">Начало</label><input id="sst" type="time" value="${esc(v.st||'')}"></div>
@@ -387,45 +431,64 @@ function sessionSheet(id,type0,finishing,ctx){
     const f=el.querySelector('#sf'),q=x=>f.querySelector(x);
     const iB=q('#sb'),iX=q('#sx'),err=q('#serr');
     const canOpen=!!(s&&!finishing);
+    const tkSel=()=>{if(!q('#stk')||segVal(f,'pay')!=='tk'||!isTour(segVal(f,'type')))return null;return tks.find(t=>t.id===q('#stk').value)||null};
     const apply=(g,val)=>{
-      const t=segVal(f,'type'),tr=isTour(t);
-      if(g==='type'){const m=tr?'co':'pm';f.querySelectorAll('[data-g=mode] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.val===m))}
-      f.querySelectorAll('.tonly').forEach(x=>x.hidden=!tr);f.querySelectorAll('.conly').forEach(x=>x.hidden=tr);f.querySelectorAll('.offonly').forEach(x=>x.hidden=segVal(f,'fmt')!=='off');
-      const m=segVal(f,'mode');
-      q('.pmrow').hidden=m!=='pm';
-      q('#sxl').textContent=m==='pm'?'Сумма плюса или минуса':tr?'Приз (0 — не попал в деньги)':'Сколько вывел со стола';
-      iX.placeholder=canOpen?'пусто — ещё играю':(m==='co'&&tr?'0':'например 15');
+      const t=segVal(f,'type'),tr=isTour(t),pz=isPrize(t);
+      if(g==='type'){const m=pz?'co':'pm';f.querySelectorAll('[data-g=mode] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.val===m))}
+      f.querySelectorAll('.tonly').forEach(x=>x.hidden=!tr);f.querySelectorAll('.conly').forEach(x=>x.hidden=pz);f.querySelectorAll('.sonly').forEach(x=>x.hidden=t!=='stake');f.querySelectorAll('.ponly').forEach(x=>x.hidden=!pz);
+      f.querySelectorAll('.offonly').forEach(x=>x.hidden=segVal(f,'fmt')!=='off');
+      const m=segVal(f,'mode'),tkp=tr&&m==='co'&&segVal(f,'pk')==='ticket';
+      q('.pmrow').hidden=m!=='pm';q('.corow').hidden=!tr||m!=='co';q('.tkrow').hidden=!tkp;
+      const tk=tkSel();if(q('#stk'))q('#stk').hidden=!tk;
+      if(tk){iB.value=tk.val;iB.disabled=true;setSeg(f,'cur',tk.cur)}else iB.disabled=false;
+      q('#sxl').textContent=m==='pm'?'Сумма плюса или минуса':tkp?'Стоимость билета':tr?'Весь приз (0 — не попал в деньги)':t==='stake'?'Сколько тебе вернулось (0 — ничего)':'Сколько вывел со стола';
+      iX.placeholder=canOpen?'пусто — ещё играю':(m==='co'&&pz?'0':'например 15');
       err.textContent='';prev()};
-    const calcRes=()=>{const b=num(iB.value)||0,xv=iX.value.trim(),m=segVal(f,'mode'),tr=isTour(segVal(f,'type'));
-      if(xv==='')return tr&&m==='co'&&!canOpen?{res:-b,empty:true}:null;
-      const x=num(xv);if(!isFinite(x))return{bad:true};
-      return{res:Math.round((m==='pm'?Math.abs(x)*(+segVal(f,'sign')||1):x-b)*100)/100}};
-    const prev=()=>{const c=segVal(f,'cur'),r=calcRes(),b=num(iB.value)||0,el2=q('#sprev');
+    const soldOf=()=>{const t=segVal(f,'type');if(!isTour(t))return null;const p=num(q('#ssp').value);if(!(p>0))return null;const mu=num(q('#smu').value);return{pct:Math.min(100,p),mu:mu>0?mu:1}};
+    const calcRes=()=>{const B=num(iB.value)||0,xv=iX.value.trim(),m=segVal(f,'mode'),t=segVal(f,'type'),pz=isPrize(t),sd=soldOf();
+      let P;
+      if(xv===''){if(pz&&m==='co'&&!canOpen)P=0;else return null}
+      else{P=num(xv);if(!isFinite(P))return{bad:true}}
+      if(m==='pm')return{res:Math.round(Math.abs(P)*(+segVal(f,'sign')||1)*100)/100,B,own:B};
+      const x=sd?sd.pct/100:0,mu=sd?sd.mu:1,own=B*(1-x*mu),ownP=P*(1-x);
+      return{res:Math.round((ownP-own)*100)/100,P,B,own:Math.round(own*100)/100,back:Math.round(P*x*100)/100,got:Math.round(B*x*mu*100)/100,sd}};
+    const prev=()=>{const c=segVal(f,'cur'),r=calcRes(),el2=q('#sprev'),bd=q('#sbd');
+      const sd=soldOf();bd.innerHTML=sd?(()=>{const B=num(iB.value)||0;return`Бэкеры платят тебе ${esc(money(Math.round(B*sd.pct/100*sd.mu*100)/100,c))} и получают ${esc(String(sd.pct))}% от приза. Твоя доля в себе — ${esc(String(Math.round((100-sd.pct)*10)/10))}%.`})():'';
       if(!r||r.bad){el2.innerHTML='';return}
-      el2.innerHTML=`Итог: <b class="${cls(r.res)}">${esc(smoney(r.res,c))}</b>${b?` · ROI ${esc(pct(r.res/b*100))}`:''}`};
-    wireRoom(f,q('#sr'),q('#srl'));wireSegs(f,apply);f.oninput=()=>{err.textContent='';prev()};apply();
+      el2.innerHTML=`Твой итог: <b class="${cls(r.res)}">${esc(smoney(r.res,c))}</b>${r.own?` · ROI ${esc(pct(r.res/r.own*100))}`:''}${r.sd&&r.P?`<div class="bd">Приз ${esc(money(r.P,c))}, бэкерам ${esc(money(r.back,c))}</div>`:''}`};
+    wireRoom(f,q('#sr'),q('#srl'));wireSegs(f,apply);f.oninput=()=>{err.textContent='';prev()};if(q('#stk'))q('#stk').onchange=()=>apply();apply();
+    f.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{const F=favs()[+b.dataset.fav];if(!F)return;setSeg(f,'type',F.type);setSeg(f,'fmt',F.fmt);setSeg(f,'cur',F.cur);q('#sr').value=F.room||'';if(isTour(F.type))q('#stn').value=F.name;else q('#sl').value=F.name;iB.value=F.buy||'';apply('type');iX.focus()});
     if(q('#sdel'))q('#sdel').onclick=()=>{close();removeSession(s.id)};
     const fail=(msg,inp)=>{err.textContent=msg;inp&&inp.focus()};
     f.onsubmit=e=>{e.preventDefault();
-      const t=segVal(f,'type'),tr=isTour(t),cur=segVal(f,'cur');
-      const buy=iB.value.trim()===''?0:num(iB.value);
-      if(!isFinite(buy)||buy<0)return fail('Бай-ин должен быть числом, например 10',iB);
+      const t=segVal(f,'type'),tr=isTour(t),pz=isPrize(t),cur=segVal(f,'cur'),m=segVal(f,'mode');
+      const B=iB.value.trim()===''?0:num(iB.value);
+      if(!isFinite(B)||B<0)return fail('Бай-ин должен быть числом, например 10',iB);
+      if(tr&&q('#ssp').value.trim()!==''&&!(num(q('#ssp').value)>=0&&num(q('#ssp').value)<=100))return fail('Процент проданной доли — от 0 до 100',q('#ssp'));
       const r=calcRes();let res=null;
       if(r&&r.bad)return fail('Результат должен быть числом',iX);
       if(r)res=r.res;
-      else if(!canOpen)return fail(segVal(f,'mode')==='pm'?'Впиши, сколько в плюсе или в минусе':'Впиши, сколько вывел со стола',iX);
-      if(segVal(f,'mode')==='co'&&iX.value.trim()!==''&&num(iX.value)<0)return fail('Сумма не может быть отрицательной — выбери «Плюс / минус»',iX);
+      else if(!canOpen)return fail(m==='pm'?'Впиши, сколько в плюсе или в минусе':'Впиши, сколько вывел со стола',iX);
+      if(m==='co'&&iX.value.trim()!==''&&num(iX.value)<0)return fail('Сумма не может быть отрицательной — выбери «Плюс / минус»',iX);
+      const tkp=tr&&m==='co'&&segVal(f,'pk')==='ticket';
+      if(tkp&&!(num(iX.value)>0))return fail('Впиши стоимость билета',iX);
+      const tk=tkSel(),sd=m==='co'?soldOf():null;
       const nid=s?s.id:uid();
       const o={...(s||{}),id:nid,sid:s?(s.sid||s.id):(ctx?ctx.sid:nid),fmt:segVal(f,'fmt')||'on',t:s?s.t:Date.now(),d:q('#sd').value||ymd(new Date()),type:t,cur,room:q('#sr').value.trim().slice(0,40),
-        lim:tr?'':q('#sl').value.trim().slice(0,30),tname:tr?q('#stn').value.trim().slice(0,80):'',
+        lim:pz?'':q('#sl').value.trim().slice(0,30),tname:pz?q('#stn').value.trim().slice(0,80):'',
         place:tr?(parseInt(q('#spl').value)||''):'',field:tr?(parseInt(q('#sfd').value)||''):'',
-        buy,res,st:q('#sst').value,en:q('#sen').value,hands:parseInt(q('#sh').value)||'',
+        buy:r&&r.own!=null?r.own:B,res,rm:m,st:q('#sst').value,en:q('#sen').value,hands:parseInt(q('#sh').value)||'',
         mood:q('#sm').value,note:q('#sn').value.trim().slice(0,300),trip:segVal(f,'fmt')==='off'?q('#strip').value.trim().slice(0,60):''};
+      if(!r)o.buy=sd?Math.round(B*(1-sd.pct/100*sd.mu)*100)/100:B;
+      delete o.sold;delete o.buyFull;delete o.prizeFull;delete o.tkWon;delete o.tkUsed;
+      if(sd){o.sold=sd;o.buyFull=B;if(r&&r.P!=null)o.prizeFull=r.P}
+      if(tkp)o.tkWon={val:num(iX.value),name:q('#stw').value.trim().slice(0,60)};
+      if(tk)o.tkUsed=tk.id;
       if(finishing&&s&&s.live){o.min=Math.max(1,Math.round((Date.now()-s.live)/60000))}
       else if(o.st&&o.en)o.min=0;
       if(res!=null)delete o.live;
       const i=D.sessions.findIndex(x=>x.id===o.id);if(i>=0)D.sessions[i]=o;else D.sessions.push(o);
-      remember(o);close();save();toast(res==null?'Сохранено':'Записано: '+smoney(res,cur));
+      remember(o);close();save();toast(res==null?'Сохранено':'Записано: '+smoney(res,cur)+(tkp?' · билет в кассе':''));
     };
   });
 }
@@ -436,18 +499,23 @@ function liveSheet(ctx){
   const f0=ctx?ctx.fmt:(S().defFmt||'on');
   const al=tiltAlerts().filter(x=>x.lvl==='bad');
   sheet(ctx?'Ещё игра — таймер':'Сел играть',`${alertsHtml(al)}<form id="lf" class="grid2" autocomplete="off">
+    ${favHtml()}
     <div class="full">${typeSeg(S().defType)}</div>
     <div>${fmtSeg(f0)}</div>
     <div>${curSeg(ctx?ctx.cur:S().defCur).replace('$ доллары','$').replace('₽ рубли','₽')}</div>
     <div><label for="lr">Рум / место</label><input id="lr" list="lrl" value="${esc(ctx?ctx.room:defRoom(f0))}"><datalist id="lrl">${roomOpts(f0)}</datalist></div>
     <div><label for="lb">Бай-ин</label><input id="lb" inputmode="decimal" placeholder="10"></div>
+    ${tickets().filter(t=>!t.usedBy).length?`<div class="full"><label for="ltk">Оплата</label><select id="ltk"><option value="">Деньгами</option>${tickets().filter(t=>!t.usedBy).map(t=>`<option value="${esc(t.id)}">Билетом: ${esc(t.name)} · ${esc(money(t.val,t.cur))}</option>`).join('')}</select></div>`:''}
     <div class="full"><label for="ll">Лимит или название турнира</label><input id="ll" list="limL2" placeholder="NL10 / Daily Main $11"><datalist id="limL2">${[...limList(),...tnameList()].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
     <p class="err full" id="lerr"></p>
     <div class="full"><button class="accent big" type="submit" style="width:100%">${al.length?'Всё равно сесть играть':'Запустить таймер'}</button></div></form>`,el=>{
     const f=el.querySelector('#lf');wireRoom(f,f.querySelector('#lr'),f.querySelector('#lrl'));wireSegs(f);
+    const ltk=f.querySelector('#ltk');if(ltk)ltk.onchange=()=>{const t=tickets().find(x=>x.id===ltk.value);const lb=f.querySelector('#lb');if(t){lb.value=t.val;lb.disabled=true;setSeg(f,'cur',t.cur);if(!isTour(segVal(f,'type')))setSeg(f,'type','mtt');if(!f.querySelector('#ll').value)f.querySelector('#ll').value=t.name}else lb.disabled=false};
+    f.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{const F=favs()[+b.dataset.fav];if(!F)return;setSeg(f,'type',F.type);setSeg(f,'fmt',F.fmt);setSeg(f,'cur',F.cur);f.querySelector('#lr').value=F.room||'';f.querySelector('#ll').value=F.name||'';f.querySelector('#lb').value=F.buy||'';f.querySelector('#lb').focus()});
     f.onsubmit=e=>{e.preventDefault();const b=num(f.querySelector('#lb').value);if(!(b>=0)){f.querySelector('#lerr').textContent='Впиши бай-ин, например 10';return f.querySelector('#lb').focus()}
       const t=segVal(f,'type'),nm=f.querySelector('#ll').value.trim().slice(0,80),id=uid();
       const o={id,sid:ctx?ctx.sid:id,fmt:segVal(f,'fmt')||'on',t:Date.now(),live:Date.now(),d:ctx?ctx.d:ymd(new Date()),type:t,cur:segVal(f,'cur'),room:f.querySelector('#lr').value.trim().slice(0,40),lim:isTour(t)?'':nm,tname:isTour(t)?nm:'',buy:b,res:null,st:hm(new Date()),en:'',note:''};
+      if(ltk&&ltk.value&&isTour(t))o.tkUsed=ltk.value;
       S().defType=t;D.sessions.push(o);remember(o);close();view='home';save();toast('Удачи за столом!')};
   });
 }
@@ -543,7 +611,7 @@ function tiltInsights(list){
 /* ================= views ================= */
 function sessionRow(s){
   const tr=isTour(s.type);
-  const title=tr?(s.tname||TYPES[s.type]):(s.lim||TYPES[s.type]);
+  const title=isPrize(s.type)?(s.tname||TYPES[s.type]):(s.lim||TYPES[s.type]);
   const placeTxt=tr&&s.place?` · ${s.place===1?TROPHY+' ':''}${s.place} место${s.field?' из '+s.field:''}`:'';
   const m=minsOf(s);
   return`<li data-id="${esc(s.id)}"><div><b>${esc(title)}</b>${s.live?'<span class="tag live">в игре</span>':''}${title!==TYPES[s.type]?`<span class="tag">${esc(TYPES[s.type])}</span>`:''}
@@ -561,7 +629,7 @@ function sessionCard(g){
 
 function liveCards(){
   return D.sessions.filter(s=>s.live).map(s=>`<section class="card live" data-id="${esc(s.id)}">
-    <div class="m mute">${esc(TYPES[s.type])}${s.lim||s.tname?' · '+esc(s.lim||s.tname):''}${s.room?' · '+esc(s.room):''}${s.fmt==='off'?' · офлайн':''}</div>
+    <div class="m mute">${esc(TYPES[s.type])}${s.lim||s.tname?' · '+esc(s.lim||s.tname):''}${s.room?' · '+esc(s.room):''}${s.fmt==='off'?' · офлайн':''}${s.tkUsed?' · билетом':''}</div>
     <div class="t" data-start="${s.live}">0:00:00</div><div class="over">Ты за столом дольше ${esc(String((S().tilt||{}).hours||3))} ч — сделай перерыв или заканчивай</div>
     <div>Вложено <b>${esc(money(+s.buy||0,s.cur))}</b>${s.rebuys?` · докупок: ${s.rebuys}`:''}</div>
     <div class="row" style="margin-top:12px"><button data-a="rb">＋ Докупка</button><button data-a="add">＋ Ещё игра</button><button class="primary" data-a="fin">Завершить</button></div></section>`).join('');
@@ -576,7 +644,9 @@ function vHome(){
   const cd=calc(D.sessions.filter(s=>s.d===td)),cw=calc(D.sessions.filter(s=>s.d>=ws&&s.d<=td)),cm=calc(D.sessions.filter(s=>s.d>=ms&&s.d<=td));
   const recent=groups(D.sessions).slice(0,3);
   const all=calc(D.sessions);
+  const openG=D.sessions.filter(s=>s.res==null&&!s.live).sort((a,b)=>a.d.localeCompare(b.d));
   $('view').innerHTML=`${alertsHtml(tiltAlerts())}${liveCards()}
+  ${openG.length?`<section class="card" style="border-color:rgba(242,193,78,.45)"><h2>Незакрытые игры <small>${openG.length}</small></h2><p class="hint" style="margin:-6px 0 6px">Результат не записан — они не попадают в статистику.</p>${openG.map(s=>`<div class="tk"><div><b>${esc(isPrize(s.type)?(s.tname||TYPES[s.type]):(s.lim||TYPES[s.type]))}</b><small class="mute" style="display:block">${esc(fmtD(parse(s.d)))} · ${esc(s.room||'')} · бай-ин ${esc(money(+s.buy||0,s.cur))}</small></div><button class="sm primary" data-close="${esc(s.id)}">Закрыть</button></div>`).join('')}</section>`:''}
   ${D.sessions.length?'':`<section class="card"><h2>Добро пожаловать</h2><p style="margin:0">Нажми красную кнопку ＋ внизу: «Сел играть», чтобы запустить таймер, или запиши уже сыгранную сессию или турнир.</p><p class="hint">Данные хранятся на этом устройстве. Для облачной копии открой Настройки → Синхронизация.</p></section>`}
   <div class="kpis" style="margin-top:14px">
     <div class="k"><small>Сегодня</small><strong class="${cls(cd.res)}">${esc(smoney(cd.res))}</strong><small>${cd.ns} сесс. · вложено ${esc(money(cd.buy))}</small></div>
@@ -588,6 +658,7 @@ function vHome(){
   <section class="card"><h2>Банкролл <small>все сессии</small></h2><svg class="line" id="ln"></svg></section>
   <h2 style="margin:22px 2px 0">Последние сессии <button class="sm" id="toS">Все</button></h2><div id="rl">${recent.length?recent.map(sessionCard).join(''):'<div class="card empty">Пока пусто</div>'}</div>`;
   bindLive($('view'));bindRows($('rl'));tick();
+  $('view').querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>sessionSheet(b.dataset.close,null,true));
   $('toS').onclick=()=>{view='sessions';render();scrollTo(0,0)};
   lineChart($('ln'),all.list,+0);
 }
@@ -805,11 +876,14 @@ function vWallet(){
       <div class="wr"><span>Выводы</span><b>${esc(x.wd?'−'+fmtIn(x.wd,c):money(0,c))}</b></div>
       <div class="wr"><span>Итог игры</span><b class="${cls(x.game)}">${esc(smoney(x.game,c))}</b></div>
       <div class="wr"><span>Бонусы, рейкбек</span><b>${esc(money(x.bonus,c))}</b></div>
+      ${x.tk?`<div class="wr"><span>В билетах<small>выиграно, ещё не сыграно</small></span><b style="color:var(--gold)">−${esc(fmtIn(x.tk,c))}</b></div>`:''}
       ${x.adj?`<div class="wr"><span>Правки баланса</span><b class="${cls(x.adj)}">${esc(smoney(x.adj,c))}</b></div>`:''}
       <div class="wr"><span>Чистая прибыль<small>выведено − внесено + на счету</small></span><b class="${cls(prof)}">${esc(smoney(prof,c))}</b></div></section>`};
     const tx=D.tx.filter(t=>t.kind!=='exp').sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t);
     const sign=t=>t.kind==='wd'?-1:t.kind==='adj'?Math.sign(t.amt):1;
+    const TK=tickets();
     $('view').innerHTML=`${tabs}${col('USD')}${col('RUB')}
+    ${TK.length?`<section class="card"><h2>Билеты <small>${TK.filter(t=>!t.usedBy).length} на руках</small></h2>${TK.sort((a,b)=>b.d.localeCompare(a.d)).map(t=>`<div class="tk"><div><b>🎟 ${esc(t.name)}</b><small class="mute" style="display:block">${esc(fmtD(parse(t.d)))} · выигран в «${esc(t.from)}» · ${t.usedBy?'использован':'не использован'}</small></div><b style="${t.usedBy?'color:var(--mute);text-decoration:line-through':''}">${esc(money(t.val,t.cur))}</b></div>`).join('')}<p class="hint">Выигранный билет считается в итоге игры, но не в деньгах на счету, пока ты им не сыграешь. Чтобы использовать: в форме турнира выбери «Оплата бай-ина → Билетом».</p></section>`:''}
     <section class="card"><div class="row"><button class="primary" data-k="dep">＋ Пополнение</button><button data-k="wd">Вывод</button><button data-k="bonus">Бонус</button></div></section>
     <section class="card"><h2>Операции <small>${tx.length}</small></h2><ul class="list" id="txl">${tx.length?tx.map(t=>liTx(t,sign(t))).join(''):'<li class="empty" style="display:block">Пополнения, выводы и бонусы появятся здесь</li>'}</ul></section>`;
     $('view').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{txSheet();setTimeout(()=>{const x=document.querySelector(`#tf [data-g=kind] [data-val=${b.dataset.k}]`);x&&x.click()},0)});
@@ -847,7 +921,7 @@ function vSettings(){
     <p class="hint">Токен хранится только на этом устройстве и даёт доступ только к gist-ам.</p></section>
   <section class="card"><h2>Бэкап</h2><div class="row"><button id="bx">Скачать бэкап (.json)</button><button id="bi">Загрузить бэкап</button><button id="bc">Скачать CSV</button></div>
     <input type="file" id="bf" accept=".json,application/json" hidden><p class="hint" id="bmsg">Сохраняй бэкап раз в неделю в «Файлы» — на всякий случай.</p></section>
-  <p class="hint" style="text-align:center">Wallet by Edy · версия 6 (расходы отдельно)</p>
+  <p class="hint" style="text-align:center">Wallet by Edy · версия 7 (доли, билеты, синхронизация)</p>
   <section class="card"><h2>Опасная зона</h2><button class="danger" id="wipe">Удалить все данные на устройстве</button></section>`;
   $('gst').textContent=GS.tok?(GS.gist?'подключено':'токен сохранён'):'выключена';
   $('xs').onclick=()=>{const r=num($('xr').value);if(!(r>0))return $('xr').focus();st.rate=r;st.defCur=$('xdc').value;
@@ -883,19 +957,25 @@ async function findGist(){for(let p=1;p<=5;p++){const l=await gh('/gists?per_pag
 async function remoteData(){const g=await gh('/gists/'+GS.gist);const f=g.files[FN];if(!f)return null;let txt=f.content;if(f.truncated)txt=await (await fetch(f.raw_url)).text();return JSON.parse(txt)}
 let pushT=null,busy=false;
 function schedulePush(){if(!GS.tok||!GS.gist)return;clearTimeout(pushT);syncMsg('Изменения сохраняются…');pushT=setTimeout(()=>push(),2500)}
+const canon=o=>{const c={...o,updatedAt:0};LISTS.forEach(L=>c[L]=[...(o[L]||[])].sort((a,b)=>a.id<b.id?-1:1));c.del=Object.fromEntries(Object.entries(o.del||{}).sort());return JSON.stringify(c)};
+function adopt(M){const changed=canon(M)!==canon(D);D=M;snapNow();try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}if(changed)render();return changed}
 async function push(manual){
   pushT=null;if(!GS.tok)return;if(busy){schedulePush();return}busy=true;
-  try{const body=JSON.stringify({files:{[FN]:{content:JSON.stringify(D)}}});
-    if(!GS.gist){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Wallet by Edy — данные',public:false,files:{[FN]:{content:JSON.stringify(D)}}})});GS.gist=g.id;saveGS()}
-    else await gh('/gists/'+GS.gist,{method:'PATCH',body});
+  try{
+    if(GS.gist){const r=await remoteData();if(r&&Array.isArray(r.sessions))adopt(merge(D,norm(r)))}
+    const content=JSON.stringify(D);
+    if(!GS.gist){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Wallet by Edy — данные',public:false,files:{[FN]:{content}}})});GS.gist=g.id;saveGS()}
+    else await gh('/gists/'+GS.gist,{method:'PATCH',body:JSON.stringify({files:{[FN]:{content}}})});
     syncMsg('☁ Сохранено в облаке · '+hm(new Date()));manual&&toast('Отправлено в облако')}
   catch(e){syncMsg(e.status===401?'Облако: токен не подходит — проверь в настройках':'Облако недоступно — данные сохранены на телефоне')}
   finally{busy=false}
 }
 async function pull(manual){
   try{const r=await remoteData();if(!r||!Array.isArray(r.sessions)){manual&&toast('В облаке пока пусто');return}
-    if(manual||(r.updatedAt||0)>(D.updatedAt||0)){D=norm(r);localStorage.setItem(K,JSON.stringify(D));render();syncMsg('☁ Загружено из облака · '+hm(new Date()));manual&&toast('Загружено из облака')}
-    else if((r.updatedAt||0)<(D.updatedAt||0))push();else syncMsg('☁ Всё синхронизировано')}
+    const R=norm(r),M=merge(D,R),ch=adopt(M);
+    if(canon(M)!==canon(R))await push();
+    else syncMsg(ch?'☁ Загружено из облака · '+hm(new Date()):'☁ Всё синхронизировано');
+    manual&&toast(ch?'Загружено из облака':'Всё уже совпадает')}
   catch(e){syncMsg(e.status===401?'Облако: токен не подходит':'Облако недоступно — работаю офлайн')}
 }
 async function connectGist(manual){
